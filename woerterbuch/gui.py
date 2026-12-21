@@ -184,7 +184,9 @@ class DictionaryApp:
     def _show_entry(self, entry: Entry) -> None:
         self.result.configure(state="normal")
         self.result.delete("1.0", "end")
-        for index, line in enumerate(format_entry(entry).splitlines()):
+        for index, line in enumerate(
+            format_entry(entry, self.dictionary.related_entries(entry)).splitlines()
+        ):
             if index == 0:
                 tag = "title"
             elif index == 1:
