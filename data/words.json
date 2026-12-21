@@ -1,0 +1,211 @@
+{
+  "words": [
+    {
+      "simplified": "你好",
+      "traditional": "你好",
+      "pinyin": "nǐ hǎo",
+      "translations": [
+        "Hallo",
+        "Guten Tag"
+      ],
+      "usage": [
+        "Übliche, neutrale Begrüßung.",
+        "Als Frage kann 你好 auch „Geht es dir gut?“ bedeuten; der Kontext entscheidet."
+      ],
+      "similar": [
+        {
+          "word": "您好",
+          "pinyin": "nín hǎo",
+          "note": "Höflichere Form, besonders gegenüber älteren oder nicht vertrauteren Personen."
+        },
+        {
+          "word": "大家好",
+          "pinyin": "dàjiā hǎo",
+          "note": "„Hallo zusammen“ oder „Guten Tag, alle“."
+        }
+      ],
+      "etymology": "你 bedeutet „du“ und 好 „gut“. 你好 ist eine feste, moderne Grußform und nicht nur wörtlich als Frage zu verstehen."
+    },
+    {
+      "simplified": "谢谢",
+      "traditional": "謝謝",
+      "pinyin": "xièxie",
+      "translations": [
+        "Danke",
+        "Vielen Dank"
+      ],
+      "usage": [
+        "Standardform für Dank.",
+        "谢谢 kann durch ein Objekt ergänzt werden, zum Beispiel 谢谢你."
+      ],
+      "similar": [
+        {
+          "word": "感谢",
+          "pinyin": "gǎnxiè",
+          "note": "Etwas formeller; drückt Dank und Wertschätzung aus."
+        },
+        {
+          "word": "谢谢您",
+          "pinyin": "xièxie nín",
+          "note": "Höfliche Dankform mit „Ihnen“."
+        }
+      ],
+      "etymology": "謝/谢 bedeutet dankbar sein oder danken. Die Doppelung 谢谢 ist die übliche umgangssprachliche Dankform."
+    },
+    {
+      "simplified": "再见",
+      "traditional": "再見",
+      "pinyin": "zàijiàn",
+      "translations": [
+        "Auf Wiedersehen",
+        "Tschüss"
+      ],
+      "usage": [
+        "Wird beim Verabschieden verwendet.",
+        "Die Formulierung deutet nicht notwendigerweise auf eine endgültige Trennung hin."
+      ],
+      "similar": [
+        {
+          "word": "拜拜",
+          "pinyin": "bàibai",
+          "note": "Lockerere, oft humorvolle Verabschiedungsform."
+        },
+        {
+          "word": "再见了",
+          "pinyin": "zàijiàn le",
+          "note": "Etwas ausführlicher: „Auf Wiedersehen“ oder „Bis später“."
+        }
+      ],
+      "etymology": "再 bedeutet „noch einmal“ und 见 „sehen“. 再见 wird wörtlich als „noch einmal sehen“ verstanden."
+    },
+    {
+      "simplified": "水",
+      "traditional": "水",
+      "pinyin": "shuǐ",
+      "translations": [
+        "Wasser"
+      ],
+      "usage": [
+        "Substantiv.",
+        "Mit Zählwörtern: 一杯水 („ein Glas Wasser“) und 一瓶水 („eine Flasche Wasser“)."
+      ],
+      "similar": [
+        {
+          "word": "矿泉水",
+          "pinyin": "kuàngquánshuǐ",
+          "note": "Mineralwasser."
+        },
+        {
+          "word": "饮用水",
+          "pinyin": "yǐnyòngshuǐ",
+          "note": "Trinkwasser; formeller als einfach 水."
+        }
+      ],
+      "etymology": "水 ist ein Piktogramm. Das ursprüngliche Zeichen stellte einen Wasserstrom dar."
+    },
+    {
+      "simplified": "火",
+      "traditional": "火",
+      "pinyin": "huǒ",
+      "translations": [
+        "Feuer"
+      ],
+      "usage": [
+        "Substantiv.",
+        "In Zusammensetzungen bedeutet 火 häufig „Feuer“, zum Beispiel in 火焰 („Flamme“)."
+      ],
+      "similar": [
+        {
+          "word": "火焰",
+          "pinyin": "huǒyàn",
+          "note": "Flamme."
+        },
+        {
+          "word": "柴火",
+          "pinyin": "cháihuo",
+          "note": "Brennholz; wörtlich etwa „Holz zum Feuer“."
+        }
+      ],
+      "etymology": "火 ist ein Piktogramm, das Flammen darstellt."
+    },
+    {
+      "simplified": "朋友",
+      "traditional": "朋友",
+      "pinyin": "péngyou",
+      "translations": [
+        "Freund",
+        "Freundin",
+        "Kumpel"
+      ],
+      "usage": [
+        "Bezeichnet einen Freund oder eine Freundin unabhängig vom Geschlecht; das deutsche Genus wird nicht markiert.",
+        "Die Mehrzahl kann mit 们 gebildet werden: 朋友们 („Freunde“)."
+      ],
+      "similar": [
+        {
+          "word": "好友",
+          "pinyin": "hǎoyǒu",
+          "note": "Guter Freund; etwas formeller."
+        },
+        {
+          "word": "伙伴",
+          "pinyin": "huǒbàn",
+          "note": "Partner oder Kumpel, besonders bei gemeinsamer Tätigkeit."
+        }
+      ],
+      "etymology": "朋 steht historisch für ein Paar oder eine Gruppe, 友 für einen Freund. Zusammen bezeichnet 朋友 einen Freund oder eine Freundschaft."
+    },
+    {
+      "simplified": "时间",
+      "traditional": "時間",
+      "pinyin": "shíjiān",
+      "translations": [
+        "Zeit",
+        "Zeitpunkt"
+      ],
+      "usage": [
+        "Substantiv.",
+        "时间 kann auch einen konkreten Zeitpunkt bezeichnen, zum Beispiel 在什么时间？ („Wann?“)"
+      ],
+      "similar": [
+        {
+          "word": "时候",
+          "pinyin": "shíhou",
+          "note": "Moment oder bestimmte Zeit; sehr umgangssprachlich."
+        },
+        {
+          "word": "时刻",
+          "pinyin": "shíkè",
+          "note": "Augenblick oder genauer Zeitpunkt; eher formell."
+        }
+      ],
+      "etymology": "时/時 bedeutet Zeit und 间/間 Zwischenraum. 时间 ist daher sinngemäß als „Zeitabschnitt“ aufgebaut."
+    },
+    {
+      "simplified": "学生",
+      "traditional": "學生",
+      "pinyin": "xuésheng",
+      "translations": [
+        "Schüler",
+        "Student"
+      ],
+      "usage": [
+        "Bezeichnet einen Lernenden; je nach Kontext meint das Wort Schule, Hochschule oder allgemein Lernen.",
+        "Die Mehrzahl kann mit 们 gebildet werden: 学生们 („Schüler“ oder „Studenten“)."
+      ],
+      "similar": [
+        {
+          "word": "学习",
+          "pinyin": "xuéxí",
+          "note": "Lernen; das zugehörige Verb statt der lernenden Person."
+        },
+        {
+          "word": "同学",
+          "pinyin": "tóngxué",
+          "note": "Mitschüler oder Kommilitone."
+        }
+      ],
+      "etymology": "学生 setzt sich aus 学 („lernen“) und 生 („Leben, Wesen“) zusammen und bezeichnet einen Lernenden."
+    }
+  ]
+}
