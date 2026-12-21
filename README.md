@@ -24,6 +24,22 @@ Maschinell ergänzte Felder können Fehler enthalten und sollten fachlich geprü
 
 Python 3.10 oder neuer. Es werden keine zusätzlichen Python-Pakete benötigt.
 
+## Grafische Oberfläche
+
+Die grafische Oberfläche startet mit:
+
+```bash
+python -m woerterbuch --gui
+```
+
+Alternativ:
+
+```bash
+python -m woerterbuch.gui
+```
+
+Sie verwendet tkinter, das bei Python auf Windows normalerweise enthalten ist. Unter Linux kann das Paket `python3-tk` benötigt werden.
+
 ## Verwendung
 
 Vom Repository-Verzeichnis aus:
@@ -69,7 +85,7 @@ python -m unittest discover -s tests -v
 
 ## Projektstruktur
 
-- `woerterbuch/`: Python-Paket und Kommandozeilenprogramm
+- `woerterbuch/`: Python-Paket, Kommandozeilenprogramm und grafische Oberfläche
 - `data/words.json`: vollständige HSK-3.0-Wörterbuchdaten
 - `data/SOURCES.md`: Quellen und Qualitätshinweise
 - `data/LICENSE`: Lizenztext der kompilierten Datenbank

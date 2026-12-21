@@ -66,6 +66,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "word",
+        nargs="?",
         help="Chinesisches Wort, traditionelles Zeichen oder Pinyin",
     )
     parser.add_argument(
@@ -74,11 +75,23 @@ def build_parser() -> argparse.ArgumentParser:
         default=DEFAULT_DATA_PATH,
         help="Pfad zur JSON-Wörterbuchdatei",
     )
+    parser.add_argument(
+        "--gui",
+        action="store_true",
+        help="Grafische Oberfläche starten",
+    )
     return parser
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    args = build_parser().parse_args(argv)
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    if args.gui:
+        from .gui import main as gui_main
+
+        return gui_main()
+    if not args.word:
+        parser.error("Bitte gib ein Wort ein oder nutze --gui.")
     try:
         dictionary = Dictionary.from_file(args.data)
     except (OSError, ValueError) as error:

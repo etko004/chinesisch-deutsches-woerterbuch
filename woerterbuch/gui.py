@@ -1,0 +1,208 @@
+from __future__ import annotations
+
+import sys
+
+try:
+    import tkinter as tk
+    from tkinter import messagebox, ttk
+except ImportError as error:
+    raise SystemExit(f"Grafische Oberfläche nicht verfügbar: {error}") from error
+
+from .cli import format_entry
+from .dictionary import DEFAULT_DATA_PATH, Dictionary, Entry
+
+
+class DictionaryApp:
+    def __init__(self, root: tk.Tk) -> None:
+        self.root = root
+        self.root.title("Chinesisch-deutsches Wörterbuch")
+        self.root.geometry("920x720")
+        self.root.minsize(720, 520)
+        self.root.configure(bg="#f4f6fb")
+        self.dictionary = Dictionary.from_file(DEFAULT_DATA_PATH)
+        self._build_ui()
+
+    def _build_ui(self) -> None:
+        style = ttk.Style(self.root)
+        if "clam" in style.theme_names():
+            style.theme_use("clam")
+        style.configure("TButton", font=("Segoe UI", 11), padding=8)
+        style.configure("TEntry", font=("Segoe UI", 13), padding=8)
+
+        container = tk.Frame(self.root, bg="#f4f6fb", padx=24, pady=24)
+        container.pack(fill="both", expand=True)
+
+        header = tk.Frame(container, bg="#f4f6fb")
+        header.pack(fill="x")
+        tk.Label(
+            header,
+            text="Chinesisch-deutsches Wörterbuch",
+            font=("Segoe UI", 22, "bold"),
+            fg="#1d4ed8",
+            bg="#f4f6fb",
+        ).pack(anchor="w")
+        tk.Label(
+            header,
+            text="HSK 3.0 · 10.898 Einträge · Pinyin, Bedeutung, Verwendung und Etymologie",
+            font=("Segoe UI", 11),
+            fg="#64748b",
+            bg="#f4f6fb",
+        ).pack(anchor="w", pady=(4, 0))
+
+        search_frame = ttk.Frame(container)
+        search_frame.pack(fill="x", pady=(20, 12))
+        self.search_var = tk.StringVar()
+        self.search_entry = ttk.Entry(search_frame, textvariable=self.search_var)
+        self.search_entry.pack(side="left", fill="x", expand=True)
+        self.search_entry.bind("<Return>", lambda _: self.search())
+        ttk.Button(search_frame, text="Suchen", command=self.search).pack(
+            side="left", padx=(10, 0)
+        )
+
+        examples = ttk.Frame(container)
+        examples.pack(fill="x", pady=(0, 16))
+        tk.Label(
+            examples,
+            text="Beispiele:",
+            font=("Segoe UI", 10),
+            fg="#64748b",
+            bg="#f4f6fb",
+        ).pack(side="left")
+        for word in ("你好", "水", "爱", "时间"):
+            ttk.Button(
+                examples,
+                text=word,
+                command=lambda value=word: self.search_word(value),
+            ).pack(side="left", padx=(8, 0))
+
+        self.result = tk.Text(
+            container,
+            wrap="word",
+            relief="flat",
+            bg="white",
+            fg="#1f2937",
+            padx=18,
+            pady=18,
+            font=("Segoe UI", 11),
+        )
+        self.result.pack(fill="both", expand=True)
+        self.result.tag_configure(
+            "title",
+            font=("Segoe UI", 18, "bold"),
+            foreground="#1d4ed8",
+            spacing3=8,
+        )
+        self.result.tag_configure(
+            "subtitle",
+            font=("Segoe UI", 11),
+            foreground="#64748b",
+            spacing3=12,
+        )
+        self.result.tag_configure(
+            "section",
+            font=("Segoe UI", 12, "bold"),
+            foreground="#0f172a",
+            spacing1=12,
+            spacing3=4,
+        )
+        self.result.tag_configure(
+            "body",
+            font=("Segoe UI", 11),
+            foreground="#1f2937",
+            spacing3=4,
+        )
+        self.result.tag_configure(
+            "note",
+            font=("Segoe UI", 10, "italic"),
+            foreground="#92400e",
+            spacing1=12,
+        )
+        self.result.tag_configure(
+            "error",
+            font=("Segoe UI", 12),
+            foreground="#b91c1c",
+            spacing1=20,
+        )
+
+        self.status = tk.Label(
+            container,
+            text=(
+                f"{len(self.dictionary)} Einträge · "
+                "maschinell ergänzte Felder sind gekennzeichnet"
+            ),
+            font=("Segoe UI", 9),
+            fg="#64748b",
+            bg="#f4f6fb",
+        )
+        self.status.pack(fill="x", pady=(12, 0))
+        self.search_entry.focus_set()
+        self._show_welcome()
+
+    def _replace_result(self, text: str, tag: str) -> None:
+        self.result.configure(state="normal")
+        self.result.delete("1.0", "end")
+        self.result.insert("end", text, tag)
+        self.result.configure(state="disabled")
+
+    def _show_welcome(self) -> None:
+        self._replace_result(
+            "Gib ein chinesisches Wort oder Pinyin ein.\n\n"
+            "Beispiele: 你好, 水, 爱, 时间.\n\n"
+            "Die Datenbank enthält HSK-3.0-Wörter der Stufen 1–6 und 7–9.",
+            "body",
+        )
+
+    def _show_error(self, message: str) -> None:
+        self._replace_result(message, "error")
+
+    def _show_entry(self, entry: Entry) -> None:
+        self.result.configure(state="normal")
+        self.result.delete("1.0", "end")
+        for index, line in enumerate(format_entry(entry).splitlines()):
+            if index == 0:
+                tag = "title"
+            elif index == 1:
+                tag = "subtitle"
+            elif line.startswith("Hinweis:"):
+                tag = "note"
+            elif line.endswith(":"):
+                tag = "section"
+            else:
+                tag = "body"
+            self.result.insert("end", line + "\n", tag)
+        self.result.configure(state="disabled")
+
+    def search_word(self, word: str) -> None:
+        self.search_var.set(word)
+        self.search()
+
+    def search(self) -> None:
+        query = self.search_var.get().strip()
+        if not query:
+            self._show_error("Bitte gib ein chinesisches Wort oder Pinyin ein.")
+            return
+        entry = self.dictionary.lookup(query)
+        if entry is None:
+            self._show_error(f"Kein Eintrag für „{query}“ gefunden.")
+            return
+        self._show_entry(entry)
+
+
+def main() -> int:
+    try:
+        root = tk.Tk()
+    except tk.TclError as error:
+        print(f"Grafische Oberfläche nicht verfügbar: {error}", file=sys.stderr)
+        return 1
+    try:
+        DictionaryApp(root)
+    except (OSError, ValueError) as error:
+        messagebox.showerror("Fehler", str(error))
+        root.destroy()
+        return 1
+    root.mainloop()
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

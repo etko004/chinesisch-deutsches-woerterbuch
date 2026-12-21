@@ -2,7 +2,7 @@ import io
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 
-from woerterbuch.cli import format_entry, main
+from woerterbuch.cli import build_parser, format_entry, main
 from woerterbuch.dictionary import Entry
 
 
@@ -46,6 +46,11 @@ class CliTests(unittest.TestCase):
         self.assertIn("Keine Verwendungshinweise verfügbar.", output)
         self.assertIn("Keine weiteren Einträge vorhanden.", output)
         self.assertIn("Keine Etymologie verfügbar.", output)
+
+    def test_gui_flag_is_accepted(self) -> None:
+        args = build_parser().parse_args(["--gui"])
+        self.assertTrue(args.gui)
+        self.assertIsNone(args.word)
 
     def test_unknown_word_returns_error(self) -> None:
         stdout = io.StringIO()
