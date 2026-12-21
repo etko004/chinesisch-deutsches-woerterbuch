@@ -66,6 +66,17 @@ class DictionaryTests(unittest.TestCase):
         self.assertEqual([part.char for part in entry.decomposition], ["你", "好"])
         self.assertTrue(all(part.meaning for part in entry.decomposition))
 
+    def test_related_groups_are_separated_by_character(self) -> None:
+        entry = self.dictionary.lookup("你好")
+        groups = self.dictionary.related_groups(entry)
+        self.assertEqual([char for _, char, _ in groups], ["你", "好"])
+        for _, _, group in groups:
+            self.assertTrue(group)
+            for other in group:
+                self.assertTrue(other.translations)
+        single = self.dictionary.lookup("爱")
+        self.assertEqual(len(self.dictionary.related_groups(single)), 1)
+
     def test_berlin_is_present_as_additional_entry(self) -> None:
         entry = self.dictionary.lookup("柏林")
         self.assertIsNotNone(entry)

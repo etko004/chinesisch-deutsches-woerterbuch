@@ -8,7 +8,7 @@ from typing import Sequence
 from .dictionary import DEFAULT_DATA_PATH, Dictionary, Entry
 
 
-def format_entry(entry: Entry, related_entries=None) -> str:
+def format_entry(entry: Entry, related_groups=None) -> str:
     level = ""
     if entry.hsk_level == "Zusatz":
         level = " — Zusatz"
@@ -43,13 +43,16 @@ def format_entry(entry: Entry, related_entries=None) -> str:
             lines.append(f"- {pos}: {example.chinese} — {example.german}")
     else:
         lines.append("- Keine Beispielsätze verfügbar.")
-    if related_entries is not None:
+    if related_groups is not None:
         lines.extend(["", "Wörter mit gleichen Zeichen:"])
-        if related_entries:
-            lines.extend(
-                f"- {other.simplified} ({other.pinyin})"
-                for other in related_entries
-            )
+        if related_groups:
+            for index, char, group in related_groups:
+                lines.append(f"- {index + 1}. Zeichen: {char}")
+                for other in group:
+                    translation = other.translations[0] if other.translations else ""
+                    lines.append(
+                        f"  - {other.simplified} ({other.pinyin}) — {translation}"
+                    )
         else:
             lines.append("- Keine weiteren Wörter mit gleichen Zeichen.")
     return "\n".join(lines)
@@ -104,5 +107,5 @@ def main(argv: Sequence[str] | None = None) -> int:
             file=sys.stderr,
         )
         return 1
-    print(format_entry(entry, dictionary.related_entries(entry)))
+    print(format_entry(entry, dictionary.related_groups(entry)))
     return 0

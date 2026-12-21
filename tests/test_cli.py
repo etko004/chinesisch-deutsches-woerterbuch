@@ -21,6 +21,7 @@ class CliTests(unittest.TestCase):
         self.assertIn("Wortzerlegung:", output)
         self.assertIn("Beispielsätze:", output)
         self.assertIn("Wörter mit gleichen Zeichen:", output)
+        self.assertIn("1. Zeichen:", output)
         self.assertNotIn("Chinesische Begriffe mit ähnlicher Bedeutung:", output)
         self.assertNotIn("Etymologie:", output)
         self.assertEqual(stderr.getvalue(), "")

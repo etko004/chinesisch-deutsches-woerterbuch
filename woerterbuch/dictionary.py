@@ -172,5 +172,25 @@ class Dictionary:
             )
         )
 
+    def related_groups(self, entry: Entry) -> tuple[tuple[int, str, tuple[Entry, ...]], ...]:
+        related = self.related_entries(entry)
+        groups = []
+        assigned = set()
+        seen_chars = set()
+        for index, char in enumerate(entry.simplified):
+            if char in seen_chars:
+                continue
+            seen_chars.add(char)
+            group = []
+            for other in related:
+                if other.simplified in assigned:
+                    continue
+                if char in other.simplified:
+                    group.append(other)
+                    assigned.add(other.simplified)
+            if group:
+                groups.append((index, char, tuple(group)))
+        return tuple(groups)
+
     def __len__(self) -> int:
         return len(self._entries)

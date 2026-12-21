@@ -13,7 +13,7 @@ Ein lokales Programm für chinesische Wörter mit Pinyin, Wortart, HSK-Level, de
 - Deutsche Übersetzungen
 - Wortzerlegung mit der Bedeutung der einzelnen Zeichen
 - Beispielsätze pro Wortart
-- In der GUI klickbare Liste aller Korpuswörter mit gleichen Zeichen
+- In der GUI klickbare Liste aller Korpuswörter mit gleichen Zeichen, gruppiert nach Zeichenposition und mit Übersetzung
 - Maschinell ergänzte Felder bleiben in `generated_fields` dokumentiert, werden aber nicht angezeigt
 
 ## Datenbank
@@ -40,7 +40,7 @@ Alternativ:
 python -m woerterbuch.gui
 ```
 
-Die Beispielbuttons zeigen `奇妙`, `糟糕`, `悲惨` und `柏林`. Unter der Ergebnisansicht befindet sich eine scrollbare Liste mit Wörtern mit gleichen Zeichen. Ein Klick auf einen Eintrag öffnet dessen Wörterbucheintrag.
+Die Beispielbuttons zeigen `奇妙`, `糟糕`, `悲惨` und `柏林`. Unter der Ergebnisansicht befindet sich eine scrollbare Liste mit Wörtern mit gleichen Zeichen, getrennt nach der Position des gemeinsamen Zeichens und mit deutscher Übersetzung. Ein Klick auf einen Begriff öffnet dessen Wörterbucheintrag.
 
 ## Kommandozeilenprogramm
 

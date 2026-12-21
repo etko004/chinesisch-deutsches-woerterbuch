@@ -160,6 +160,7 @@ class DictionaryApp:
             bg="#f4f6fb",
         )
         self.status.pack(fill="x", pady=(12, 0))
+        self.related_entries = []
         self.search_entry.focus_set()
         self._show_welcome()
 
@@ -168,6 +169,7 @@ class DictionaryApp:
         self.result.delete("1.0", "end")
         self.result.insert("end", text, tag)
         self.related_list.delete(0, "end")
+        self.related_entries = []
         self.result.configure(state="disabled")
 
     def _show_welcome(self) -> None:
@@ -185,7 +187,7 @@ class DictionaryApp:
         self.result.configure(state="normal")
         self.result.delete("1.0", "end")
         for index, line in enumerate(
-            format_entry(entry, self.dictionary.related_entries(entry)).splitlines()
+            format_entry(entry, self.dictionary.related_groups(entry)).splitlines()
         ):
             if index == 0:
                 tag = "title"
@@ -200,18 +202,32 @@ class DictionaryApp:
             self.result.insert("end", line + "\n", tag)
         self.result.configure(state="disabled")
         self.related_list.delete(0, "end")
-        for other in self.dictionary.related_entries(entry):
-            self.related_list.insert("end", other.simplified)
+        self.related_entries = []
+        for index, char, group in self.dictionary.related_groups(entry):
+            self.related_list.insert("end", f"-- {index + 1}. Zeichen: {char} --")
+            self.related_entries.append(None)
+            for other in group:
+                translation = other.translations[0] if other.translations else ""
+                self.related_list.insert(
+                    "end", f"{other.simplified} — {translation}"
+                )
+                self.related_entries.append(other)
 
     def _open_related(self, event) -> None:
         index = self.related_list.nearest(event.y)
-        if index >= 0:
-            self.search_word(self.related_list.get(index))
+        if 0 <= index < len(self.related_entries):
+            entry = self.related_entries[index]
+            if entry is not None:
+                self.search_word(entry.simplified)
 
     def _open_related_key(self, _event) -> None:
         selection = self.related_list.curselection()
         if selection:
-            self.search_word(self.related_list.get(selection[0]))
+            index = selection[0]
+            if 0 <= index < len(self.related_entries):
+                entry = self.related_entries[index]
+                if entry is not None:
+                    self.search_word(entry.simplified)
 
     def search_word(self, word: str) -> None:
         self.search_var.set(word)
