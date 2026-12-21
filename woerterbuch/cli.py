@@ -9,15 +9,24 @@ from .dictionary import DEFAULT_DATA_PATH, Dictionary, Entry
 
 
 def format_entry(entry: Entry) -> str:
+    level = ""
+    if entry.hsk_level:
+        level = f" — HSK {entry.hsk_level.replace('-', '–')}"
     lines = [
-        f"{entry.simplified} ({entry.pinyin})",
+        f"{entry.simplified} ({entry.pinyin}){level}",
         f"Traditionell: {entry.traditional}",
         "",
         "Deutsche Übersetzungen:",
     ]
-    lines.extend(f"- {translation}" for translation in entry.translations)
+    if entry.translations:
+        lines.extend(f"- {translation}" for translation in entry.translations)
+    else:
+        lines.append("- Keine deutsche Übersetzung verfügbar.")
     lines.extend(["", "Besonderheiten der Verwendung:"])
-    lines.extend(f"- {note}" for note in entry.usage)
+    if entry.usage:
+        lines.extend(f"- {note}" for note in entry.usage)
+    else:
+        lines.append("- Keine Verwendungshinweise verfügbar.")
     lines.extend(["", "Chinesische Begriffe mit ähnlicher Bedeutung:"])
     if entry.similar:
         lines.extend(
@@ -26,7 +35,25 @@ def format_entry(entry: Entry) -> str:
         )
     else:
         lines.append("- Keine weiteren Einträge vorhanden.")
-    lines.extend(["", "Etymologie:", f"- {entry.etymology}"])
+    lines.extend(["", "Etymologie:"])
+    if entry.etymology:
+        lines.append(f"- {entry.etymology}")
+    else:
+        lines.append("- Keine Etymologie verfügbar.")
+    if entry.generated_fields:
+        labels = {
+            "translations": "deutsche Übersetzungen",
+            "usage": "Verwendung",
+            "similar": "ähnliche Begriffe",
+            "etymology": "Etymologie",
+        }
+        generated = ", ".join(
+            labels.get(field, field) for field in entry.generated_fields
+        )
+        lines.extend([
+            "",
+            f"Hinweis: Maschinell ergänzt oder übersetzt: {generated}. Bitte fachlich prüfen.",
+        ])
     return "\n".join(lines)
 
 

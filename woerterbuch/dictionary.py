@@ -24,6 +24,8 @@ class Entry:
     usage: tuple[str, ...]
     similar: tuple[SimilarWord, ...]
     etymology: str
+    hsk_level: str | None = None
+    generated_fields: tuple[str, ...] = ()
 
 
 def _text(value: Any, field: str, position: int) -> str:
@@ -33,8 +35,8 @@ def _text(value: Any, field: str, position: int) -> str:
 
 
 def _text_list(value: Any, field: str, position: int) -> tuple[str, ...]:
-    if not isinstance(value, list) or not value:
-        raise ValueError(f"Eintrag {position}: '{field}' muss eine nicht leere Liste sein.")
+    if not isinstance(value, list):
+        raise ValueError(f"Eintrag {position}: '{field}' muss eine Liste sein.")
     return tuple(
         _text(item, f"{field}[{index}]", position)
         for index, item in enumerate(value)
@@ -42,8 +44,8 @@ def _text_list(value: Any, field: str, position: int) -> tuple[str, ...]:
 
 
 def _similar_words(value: Any, position: int) -> tuple[SimilarWord, ...]:
-    if not isinstance(value, list) or not value:
-        raise ValueError(f"Eintrag {position}: 'similar' muss eine nicht leere Liste sein.")
+    if not isinstance(value, list):
+        raise ValueError(f"Eintrag {position}: 'similar' muss eine Liste sein.")
     words = []
     for index, item in enumerate(value):
         if not isinstance(item, dict):
@@ -61,6 +63,12 @@ def _similar_words(value: Any, position: int) -> tuple[SimilarWord, ...]:
 def _parse_entry(value: Any, position: int) -> Entry:
     if not isinstance(value, dict):
         raise ValueError(f"Eintrag {position} muss ein JSON-Objekt sein.")
+    hsk_level = value.get("hsk_level")
+    if hsk_level is not None:
+        hsk_level = _text(hsk_level, "hsk_level", position)
+    generated_fields = value.get("generated_fields", [])
+    if not isinstance(generated_fields, list):
+        raise ValueError(f"Eintrag {position}: 'generated_fields' muss eine Liste sein.")
     return Entry(
         simplified=_text(value.get("simplified"), "simplified", position),
         traditional=_text(value.get("traditional"), "traditional", position),
@@ -69,6 +77,11 @@ def _parse_entry(value: Any, position: int) -> Entry:
         usage=_text_list(value.get("usage"), "usage", position),
         similar=_similar_words(value.get("similar"), position),
         etymology=_text(value.get("etymology"), "etymology", position),
+        hsk_level=hsk_level,
+        generated_fields=tuple(
+            _text(field, f"generated_fields[{index}]", position)
+            for index, field in enumerate(generated_fields)
+        ),
     )
 
 
@@ -76,13 +89,13 @@ class Dictionary:
     def __init__(self, entries: tuple[Entry, ...]) -> None:
         self._entries = entries
         self._index: dict[str, Entry] = {}
+        simplified_keys = set()
         for entry in entries:
+            if entry.simplified in simplified_keys:
+                raise ValueError(f"Doppelter vereinfachter Eintrag: '{entry.simplified}'.")
+            simplified_keys.add(entry.simplified)
             for key in (entry.simplified, entry.traditional, entry.pinyin):
-                normalized = key.casefold()
-                existing = self._index.get(normalized)
-                if existing is not None and existing != entry:
-                    raise ValueError(f"Doppelter Suchbegriff: '{key}'.")
-                self._index[normalized] = entry
+                self._index.setdefault(key.casefold(), entry)
 
     @classmethod
     def from_file(cls, path: Path) -> "Dictionary":
