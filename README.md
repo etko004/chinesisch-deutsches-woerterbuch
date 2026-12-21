@@ -1,6 +1,6 @@
 # Chinesisch-deutsches Wörterbuch
 
-Ein lokales Programm für chinesische Wörter mit Pinyin, Wortart, HSK-Level, deutschen Übersetzungen, Zeichenzerlegung, Beispielsätzen pro Wortart und Wörtern mit gleichen Zeichen.
+Ein lokales Programm für chinesische Wörter mit Pinyin, Wortart, HSK-Level, deutschen Übersetzungen, Zeichenzerlegung und Wörtern mit gleichen Zeichen.
 
 ## Funktionen
 
@@ -12,7 +12,6 @@ Ein lokales Programm für chinesische Wörter mit Pinyin, Wortart, HSK-Level, de
 - Wortart und HSK-Level in der Ausgabe
 - Deutsche Übersetzungen
 - Wortzerlegung mit der Bedeutung der einzelnen Zeichen
-- Beispielsätze pro Wortart
 - In der GUI klickbare Liste aller Korpuswörter mit gleichen Zeichen, gruppiert nach Zeichenposition und mit Übersetzung
 - Maschinell ergänzte Felder bleiben in `generated_fields` dokumentiert, werden aber nicht angezeigt
 
@@ -89,7 +88,6 @@ python -m woerterbuch "水" --data data/words.json
 - `part_of_speech`: Liste der Wortarten, zum Beispiel `V`, `N`, `Adj`, `ZEW`, `Pron`, `Part`, `Konj`, `Prep`, `Interj` oder `Chengyu`
 - `translations`: Liste deutscher Übersetzungen
 - `decomposition`: Liste von Objekten mit `char` und `meaning`
-- `examples`: Liste von Objekten mit `part_of_speech`, `chinese` und `german`, mit einem Beispiel pro Wortart
 - `generated_fields`: optional, Liste der maschinell ergänzten Felder
 
 Listen dürfen leer sein. Vereinfachte Einträge müssen innerhalb der Datenbank eindeutig sein; Pinyin kann bei mehreren Wörtern vorkommen.

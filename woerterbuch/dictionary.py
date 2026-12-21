@@ -15,13 +15,6 @@ class DecompositionPart:
 
 
 @dataclass(frozen=True)
-class Example:
-    part_of_speech: str
-    chinese: str
-    german: str
-
-
-@dataclass(frozen=True)
 class Entry:
     simplified: str
     traditional: str
@@ -29,7 +22,6 @@ class Entry:
     part_of_speech: tuple[str, ...]
     translations: tuple[str, ...]
     decomposition: tuple[DecompositionPart, ...]
-    examples: tuple[Example, ...]
     hsk_level: str | None = None
     generated_fields: tuple[str, ...] = ()
 
@@ -68,26 +60,6 @@ def _decomposition(value: Any, position: int) -> tuple[DecompositionPart, ...]:
     return tuple(parts)
 
 
-def _examples(value: Any, position: int) -> tuple[Example, ...]:
-    if not isinstance(value, list):
-        raise ValueError(f"Eintrag {position}: 'examples' muss eine Liste sein.")
-    examples = []
-    for index, item in enumerate(value):
-        if not isinstance(item, dict):
-            raise ValueError(f"Eintrag {position}: 'examples[{index}]' muss ein Objekt sein.")
-        part_of_speech = item.get("part_of_speech", "")
-        if not isinstance(part_of_speech, str):
-            raise ValueError(f"Eintrag {position}: 'examples[{index}].part_of_speech' muss Text sein.")
-        examples.append(
-            Example(
-                part_of_speech=part_of_speech.strip(),
-                chinese=_text(item.get("chinese"), f"examples[{index}].chinese", position),
-                german=_text(item.get("german"), f"examples[{index}].german", position),
-            )
-        )
-    return tuple(examples)
-
-
 def _parse_entry(value: Any, position: int) -> Entry:
     if not isinstance(value, dict):
         raise ValueError(f"Eintrag {position} muss ein JSON-Objekt sein.")
@@ -104,7 +76,6 @@ def _parse_entry(value: Any, position: int) -> Entry:
         part_of_speech=_text_list(value.get("part_of_speech"), "part_of_speech", position),
         translations=_text_list(value.get("translations"), "translations", position),
         decomposition=_decomposition(value.get("decomposition"), position),
-        examples=_examples(value.get("examples"), position),
         hsk_level=hsk_level,
         generated_fields=tuple(
             _text(field, f"generated_fields[{index}]", position)

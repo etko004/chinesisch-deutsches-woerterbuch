@@ -44,7 +44,7 @@ class DictionaryApp:
         ).pack(anchor="w")
         tk.Label(
             header,
-            text="HSK 3.0 · 10.898 Einträge · Wortart, Pinyin, Zerlegung und Beispiele",
+            text="HSK 3.0 · 10.898 Einträge · Wortart, Pinyin und Zerlegung",
             font=("Segoe UI", 11),
             fg="#64748b",
             bg="#f4f6fb",

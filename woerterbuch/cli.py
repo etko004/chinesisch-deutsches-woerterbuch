@@ -36,13 +36,6 @@ def format_entry(entry: Entry, related_groups=None) -> str:
             lines.append(f"- {part.char}: {meaning}")
     else:
         lines.append("- Keine Zerlegung verfügbar.")
-    lines.extend(["", "Beispielsätze:"])
-    if entry.examples:
-        for example in entry.examples:
-            pos = example.part_of_speech or "Allgemein"
-            lines.append(f"- {pos}: {example.chinese} — {example.german}")
-    else:
-        lines.append("- Keine Beispielsätze verfügbar.")
     if related_groups is not None:
         lines.extend(["", "Wörter mit gleichen Zeichen:"])
         if related_groups:
@@ -62,7 +55,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="woerterbuch",
         description=(
-            "Suche chinesische Wörter mit Pinyin, Wortart, deutscher Bedeutung und Beispielen."
+            "Suche chinesische Wörter mit Pinyin, Wortart, deutscher Bedeutung und Wortzerlegung."
         ),
     )
     parser.add_argument(

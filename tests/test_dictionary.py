@@ -44,16 +44,7 @@ class DictionaryTests(unittest.TestCase):
             self.assertIsInstance(entry.part_of_speech, tuple)
             self.assertIsInstance(entry.translations, tuple)
             self.assertIsInstance(entry.decomposition, tuple)
-            self.assertIsInstance(entry.examples, tuple)
             self.assertIsNotNone(entry.hsk_level)
-            self.assertGreaterEqual(len(entry.examples), 1)
-            if entry.part_of_speech:
-                self.assertEqual(
-                    {example.part_of_speech for example in entry.examples},
-                    set(entry.part_of_speech),
-                )
-            else:
-                self.assertTrue(all(not example.part_of_speech for example in entry.examples))
 
     def test_generated_fields_are_recorded(self) -> None:
         entry = next(

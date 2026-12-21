@@ -19,7 +19,7 @@ class CliTests(unittest.TestCase):
         self.assertIn("Wortart:", output)
         self.assertIn("Deutsche Übersetzungen:", output)
         self.assertIn("Wortzerlegung:", output)
-        self.assertIn("Beispielsätze:", output)
+        self.assertNotIn("Beispielsätze:", output)
         self.assertIn("Wörter mit gleichen Zeichen:", output)
         self.assertIn("1. Zeichen:", output)
         self.assertNotIn("Chinesische Begriffe mit ähnlicher Bedeutung:", output)
@@ -43,13 +43,11 @@ class CliTests(unittest.TestCase):
             part_of_speech=(),
             translations=(),
             decomposition=(),
-            examples=(),
         )
         output = format_entry(entry)
         self.assertIn("Keine Wortart verfügbar.", output)
         self.assertIn("Keine deutsche Übersetzung verfügbar.", output)
         self.assertIn("Keine Zerlegung verfügbar.", output)
-        self.assertIn("Keine Beispielsätze verfügbar.", output)
 
     def test_berlin_uses_additional_label(self) -> None:
         stdout = io.StringIO()
