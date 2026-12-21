@@ -8,9 +8,11 @@ from typing import Sequence
 from .dictionary import DEFAULT_DATA_PATH, Dictionary, Entry
 
 
-def format_entry(entry: Entry) -> str:
+def format_entry(entry: Entry, related_entries=None) -> str:
     level = ""
-    if entry.hsk_level:
+    if entry.hsk_level == "Zusatz":
+        level = " — Zusatz"
+    elif entry.hsk_level:
         level = f" — HSK {entry.hsk_level.replace('-', '–')}"
     lines = [
         f"{entry.simplified} ({entry.pinyin}){level}",
@@ -36,26 +38,20 @@ def format_entry(entry: Entry) -> str:
         lines.append("- Keine Zerlegung verfügbar.")
     lines.extend(["", "Beispielsätze:"])
     if entry.examples:
-        lines.extend(
-            f"- {example.chinese} — {example.german}"
-            for example in entry.examples
-        )
+        for example in entry.examples:
+            pos = example.part_of_speech or "Allgemein"
+            lines.append(f"- {pos}: {example.chinese} — {example.german}")
     else:
         lines.append("- Keine Beispielsätze verfügbar.")
-    if entry.generated_fields:
-        labels = {
-            "translations": "deutsche Übersetzungen",
-            "part_of_speech": "Wortart",
-            "decomposition": "Zeichenzerlegung",
-            "examples": "Beispielsätze",
-        }
-        generated = ", ".join(
-            labels.get(field, field) for field in entry.generated_fields
-        )
-        lines.extend([
-            "",
-            f"Hinweis: Maschinell ergänzt oder übersetzt: {generated}. Bitte fachlich prüfen.",
-        ])
+    if related_entries is not None:
+        lines.extend(["", "Wörter mit gleichen Zeichen:"])
+        if related_entries:
+            lines.extend(
+                f"- {other.simplified} ({other.pinyin})"
+                for other in related_entries
+            )
+        else:
+            lines.append("- Keine weiteren Wörter mit gleichen Zeichen.")
     return "\n".join(lines)
 
 
@@ -108,5 +104,5 @@ def main(argv: Sequence[str] | None = None) -> int:
             file=sys.stderr,
         )
         return 1
-    print(format_entry(entry))
+    print(format_entry(entry, dictionary.related_entries(entry)))
     return 0

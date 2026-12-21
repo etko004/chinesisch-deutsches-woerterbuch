@@ -39,14 +39,21 @@ class DictionaryTests(unittest.TestCase):
         self.assertIsNone(self.dictionary.lookup("unbekannt"))
 
     def test_full_hsk_database_is_loaded(self) -> None:
-        self.assertEqual(len(self.dictionary), 10898)
+        self.assertEqual(len(self.dictionary), 10899)
         for entry in self.dictionary.entries:
             self.assertIsInstance(entry.part_of_speech, tuple)
             self.assertIsInstance(entry.translations, tuple)
             self.assertIsInstance(entry.decomposition, tuple)
             self.assertIsInstance(entry.examples, tuple)
             self.assertIsNotNone(entry.hsk_level)
-            self.assertLessEqual(len(entry.examples), 3)
+            self.assertGreaterEqual(len(entry.examples), 1)
+            if entry.part_of_speech:
+                self.assertEqual(
+                    {example.part_of_speech for example in entry.examples},
+                    set(entry.part_of_speech),
+                )
+            else:
+                self.assertTrue(all(not example.part_of_speech for example in entry.examples))
 
     def test_generated_fields_are_recorded(self) -> None:
         entry = next(
@@ -58,6 +65,12 @@ class DictionaryTests(unittest.TestCase):
         entry = self.dictionary.lookup("你好")
         self.assertEqual([part.char for part in entry.decomposition], ["你", "好"])
         self.assertTrue(all(part.meaning for part in entry.decomposition))
+
+    def test_berlin_is_present_as_additional_entry(self) -> None:
+        entry = self.dictionary.lookup("柏林")
+        self.assertIsNotNone(entry)
+        self.assertEqual(entry.hsk_level, "Zusatz")
+        self.assertEqual(entry.translations, ("Berlin",))
 
     def test_empty_part_of_speech_is_allowed(self) -> None:
         entry = next(

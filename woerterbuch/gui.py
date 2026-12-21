@@ -68,7 +68,7 @@ class DictionaryApp:
             fg="#64748b",
             bg="#f4f6fb",
         ).pack(side="left")
-        for word in ("你好", "水", "爱", "时间"):
+        for word in ("奇妙", "糟糕", "悲惨", "柏林"):
             ttk.Button(
                 examples,
                 text=word,
@@ -124,12 +124,37 @@ class DictionaryApp:
             spacing1=20,
         )
 
+        self.related_label = tk.Label(
+            container,
+            text="Wörter mit gleichen Zeichen (zum Öffnen anklicken):",
+            font=("Segoe UI", 10),
+            fg="#64748b",
+            bg="#f4f6fb",
+        )
+        self.related_label.pack(fill="x", pady=(12, 4))
+        related_frame = tk.Frame(container, bg="#f4f6fb")
+        related_frame.pack(fill="x")
+        self.related_list = tk.Listbox(
+            related_frame,
+            height=6,
+            font=("Segoe UI", 11),
+            activestyle="none",
+            relief="flat",
+        )
+        self.related_list.pack(side="left", fill="both", expand=True)
+        related_scrollbar = tk.Scrollbar(
+            related_frame,
+            orient="vertical",
+            command=self.related_list.yview,
+        )
+        related_scrollbar.pack(side="right", fill="y")
+        self.related_list.configure(yscrollcommand=related_scrollbar.set)
+        self.related_list.bind("<Button-1>", self._open_related)
+        self.related_list.bind("<Return>", self._open_related_key)
+
         self.status = tk.Label(
             container,
-            text=(
-                f"{len(self.dictionary)} Einträge · "
-                "maschinell ergänzte Felder sind gekennzeichnet"
-            ),
+            text=f"{len(self.dictionary)} Einträge · HSK 3.0",
             font=("Segoe UI", 9),
             fg="#64748b",
             bg="#f4f6fb",
@@ -142,12 +167,13 @@ class DictionaryApp:
         self.result.configure(state="normal")
         self.result.delete("1.0", "end")
         self.result.insert("end", text, tag)
+        self.related_list.delete(0, "end")
         self.result.configure(state="disabled")
 
     def _show_welcome(self) -> None:
         self._replace_result(
             "Gib ein chinesisches Wort oder Pinyin ein.\n\n"
-            "Beispiele: 你好, 水, 爱, 时间.\n\n"
+            "Beispiele: 奇妙, 糟糕, 悲惨, 柏林.\n\n"
             "Die Datenbank enthält HSK-3.0-Wörter der Stufen 1–6 und 7–9.",
             "body",
         )
@@ -171,6 +197,19 @@ class DictionaryApp:
                 tag = "body"
             self.result.insert("end", line + "\n", tag)
         self.result.configure(state="disabled")
+        self.related_list.delete(0, "end")
+        for other in self.dictionary.related_entries(entry):
+            self.related_list.insert("end", other.simplified)
+
+    def _open_related(self, event) -> None:
+        index = self.related_list.nearest(event.y)
+        if index >= 0:
+            self.search_word(self.related_list.get(index))
+
+    def _open_related_key(self, _event) -> None:
+        selection = self.related_list.curselection()
+        if selection:
+            self.search_word(self.related_list.get(selection[0]))
 
     def search_word(self, word: str) -> None:
         self.search_var.set(word)

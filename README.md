@@ -1,10 +1,10 @@
 # Chinesisch-deutsches Wörterbuch
 
-Ein lokales Programm für chinesische Wörter mit Pinyin, Wortart, HSK-Level, deutschen Übersetzungen, Zeichenzerlegung und Beispielsätzen.
+Ein lokales Programm für chinesische Wörter mit Pinyin, Wortart, HSK-Level, deutschen Übersetzungen, Zeichenzerlegung, Beispielsätzen pro Wortart und Wörtern mit gleichen Zeichen.
 
 ## Funktionen
 
-- Vollständige HSK-3.0-Datenbank mit 10.898 Einträgen
+- Vollständige HSK-3.0-Datenbank mit 10.898 Einträgen plus Zusatz-Eintrag für `柏林`
 - HSK-Stufen 1–6 sowie das gemeinsame Vokabularband 7–9
 - Grafische Oberfläche und Kommandozeilenprogramm
 - Suche nach vereinfachter oder traditioneller chinesischer Schrift
@@ -12,8 +12,9 @@ Ein lokales Programm für chinesische Wörter mit Pinyin, Wortart, HSK-Level, de
 - Wortart und HSK-Level in der Ausgabe
 - Deutsche Übersetzungen
 - Wortzerlegung mit der Bedeutung der einzelnen Zeichen
-- Bis zu drei Beispielsätze pro Eintrag
-- Maschinell ergänzte oder übersetzte Felder sind pro Eintrag gekennzeichnet
+- Beispielsätze pro Wortart
+- In der GUI klickbare Liste aller Korpuswörter mit gleichen Zeichen
+- Maschinell ergänzte Felder bleiben in `generated_fields` dokumentiert, werden aber nicht angezeigt
 
 ## Datenbank
 
@@ -38,6 +39,8 @@ Alternativ:
 ```bash
 python -m woerterbuch.gui
 ```
+
+Die Beispielbuttons zeigen `奇妙`, `糟糕`, `悲惨` und `柏林`. Unter der Ergebnisansicht befindet sich eine scrollbare Liste mit Wörtern mit gleichen Zeichen. Ein Klick auf einen Eintrag öffnet dessen Wörterbucheintrag.
 
 ## Kommandozeilenprogramm
 
@@ -67,11 +70,11 @@ python -m woerterbuch "水" --data data/words.json
 - `simplified`: vereinfachte chinesische Schrift
 - `traditional`: traditionelle chinesische Schrift
 - `pinyin`: Pinyin mit Tonzeichen
-- `hsk_level`: optional, zum Beispiel `1` oder `7-9`
+- `hsk_level`: optional, zum Beispiel `1`, `7-9` oder `Zusatz`
 - `part_of_speech`: Liste der Wortarten, zum Beispiel `V`, `N`, `Adj`, `ZEW`, `Pron`, `Part`, `Konj`, `Prep`, `Interj` oder `Chengyu`
 - `translations`: Liste deutscher Übersetzungen
 - `decomposition`: Liste von Objekten mit `char` und `meaning`
-- `examples`: Liste von Objekten mit `chinese` und `german`, höchstens drei Einträge
+- `examples`: Liste von Objekten mit `part_of_speech`, `chinese` und `german`, mit einem Beispiel pro Wortart
 - `generated_fields`: optional, Liste der maschinell ergänzten Felder
 
 Listen dürfen leer sein. Vereinfachte Einträge müssen innerhalb der Datenbank eindeutig sein; Pinyin kann bei mehreren Wörtern vorkommen.
@@ -85,7 +88,7 @@ python -m unittest discover -s tests -v
 ## Projektstruktur
 
 - `woerterbuch/`: Python-Paket, Kommandozeilenprogramm und grafische Oberfläche
-- `data/words.json`: vollständige HSK-3.0-Wörterbuchdaten
+- `data/words.json`: vollständige HSK-3.0-Wörterbuchdaten plus Zusatz-Eintrag für `柏林`
 - `data/SOURCES.md`: Quellen und Qualitätshinweise
 - `data/LICENSE`: Lizenztext der kompilierten Datenbank
 - `tests/`: Tests für Datenbank, Kommandozeilenprogramm und GUI-Parameter

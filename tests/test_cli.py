@@ -20,17 +20,18 @@ class CliTests(unittest.TestCase):
         self.assertIn("Deutsche Übersetzungen:", output)
         self.assertIn("Wortzerlegung:", output)
         self.assertIn("Beispielsätze:", output)
+        self.assertIn("Wörter mit gleichen Zeichen:", output)
         self.assertNotIn("Chinesische Begriffe mit ähnlicher Bedeutung:", output)
         self.assertNotIn("Etymologie:", output)
         self.assertEqual(stderr.getvalue(), "")
 
-    def test_generated_fields_are_mentioned(self) -> None:
+    def test_generated_hint_is_not_shown(self) -> None:
         stdout = io.StringIO()
         stderr = io.StringIO()
         with redirect_stdout(stdout), redirect_stderr(stderr):
             result = main(["爱"])
         self.assertEqual(result, 0)
-        self.assertIn("Maschinell ergänzt oder übersetzt", stdout.getvalue())
+        self.assertNotIn("Hinweis: Maschinell ergänzt", stdout.getvalue())
         self.assertEqual(stderr.getvalue(), "")
 
     def test_empty_sections_have_fallbacks(self) -> None:
@@ -48,6 +49,16 @@ class CliTests(unittest.TestCase):
         self.assertIn("Keine deutsche Übersetzung verfügbar.", output)
         self.assertIn("Keine Zerlegung verfügbar.", output)
         self.assertIn("Keine Beispielsätze verfügbar.", output)
+
+    def test_berlin_uses_additional_label(self) -> None:
+        stdout = io.StringIO()
+        stderr = io.StringIO()
+        with redirect_stdout(stdout), redirect_stderr(stderr):
+            result = main(["柏林"])
+        self.assertEqual(result, 0)
+        self.assertIn("— Zusatz", stdout.getvalue())
+        self.assertNotIn("HSK Zusatz", stdout.getvalue())
+        self.assertEqual(stderr.getvalue(), "")
 
     def test_gui_flag_is_accepted(self) -> None:
         args = build_parser().parse_args(["--gui"])

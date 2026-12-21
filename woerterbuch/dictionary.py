@@ -16,6 +16,7 @@ class DecompositionPart:
 
 @dataclass(frozen=True)
 class Example:
+    part_of_speech: str
     chinese: str
     german: str
 
@@ -74,8 +75,12 @@ def _examples(value: Any, position: int) -> tuple[Example, ...]:
     for index, item in enumerate(value):
         if not isinstance(item, dict):
             raise ValueError(f"Eintrag {position}: 'examples[{index}]' muss ein Objekt sein.")
+        part_of_speech = item.get("part_of_speech", "")
+        if not isinstance(part_of_speech, str):
+            raise ValueError(f"Eintrag {position}: 'examples[{index}].part_of_speech' muss Text sein.")
         examples.append(
             Example(
+                part_of_speech=part_of_speech.strip(),
                 chinese=_text(item.get("chinese"), f"examples[{index}].chinese", position),
                 german=_text(item.get("german"), f"examples[{index}].german", position),
             )
@@ -112,6 +117,7 @@ class Dictionary:
     def __init__(self, entries: tuple[Entry, ...]) -> None:
         self._entries = entries
         self._index: dict[str, Entry] = {}
+        self._char_index: dict[str, list[Entry]] = {}
         simplified_keys = set()
         for entry in entries:
             if entry.simplified in simplified_keys:
@@ -119,6 +125,8 @@ class Dictionary:
             simplified_keys.add(entry.simplified)
             for key in (entry.simplified, entry.traditional, entry.pinyin):
                 self._index.setdefault(key.casefold(), entry)
+            for char in set(entry.simplified):
+                self._char_index.setdefault(char, []).append(entry)
 
     @classmethod
     def from_file(cls, path: Path) -> "Dictionary":
@@ -147,6 +155,22 @@ class Dictionary:
 
     def lookup(self, query: str) -> Entry | None:
         return self._index.get(query.strip().casefold())
+
+    def related_entries(self, entry: Entry) -> tuple[Entry, ...]:
+        related = {}
+        for char in set(entry.simplified):
+            for other in self._char_index.get(char, []):
+                if other.simplified != entry.simplified:
+                    related[other.simplified] = other
+        return tuple(
+            sorted(
+                related.values(),
+                key=lambda item: (
+                    int(item.hsk_level[0]) if item.hsk_level and item.hsk_level[0].isdigit() else 999,
+                    item.simplified,
+                ),
+            )
+        )
 
     def __len__(self) -> int:
         return len(self._entries)
