@@ -9,7 +9,7 @@ try:
 except ImportError as error:
     raise SystemExit(f"Grafische Oberfläche nicht verfügbar: {error}") from error
 
-from .cli import format_entry
+from .cli import format_entry, hsk_label
 from .dictionary import DEFAULT_DATA_PATH, Dictionary, Entry
 
 
@@ -223,13 +223,14 @@ class DictionaryApp:
         self.result.configure(state="disabled")
         self.related_list.delete(0, "end")
         self.related_entries = []
-        for index, char, group in self.dictionary.related_groups(entry):
-            self.related_list.insert("end", f"-- {index + 1}. Zeichen: {char} --")
+        for label, group in self.dictionary.related_groups(entry):
+            self.related_list.insert("end", f"-- {label} --")
             self.related_entries.append(None)
             for other in group:
                 translation = other.translations[0] if other.translations else ""
                 self.related_list.insert(
-                    "end", f"{other.simplified} — {translation}"
+                    "end",
+                    f"{other.simplified} — {hsk_label(other.hsk_level)} — {translation}",
                 )
                 self.related_entries.append(other)
 

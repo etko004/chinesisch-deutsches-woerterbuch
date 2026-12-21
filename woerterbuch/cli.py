@@ -8,12 +8,16 @@ from typing import Sequence
 from .dictionary import DEFAULT_DATA_PATH, Dictionary, Entry
 
 
+def hsk_label(level: str | None) -> str:
+    if not level:
+        return "ohne HSK"
+    if level == "Zusatz":
+        return "Zusatz"
+    return f"HSK {level.replace('-', '–')}"
+
+
 def format_entry(entry: Entry, related_groups=None) -> str:
-    level = ""
-    if entry.hsk_level == "Zusatz":
-        level = " — Zusatz"
-    elif entry.hsk_level:
-        level = f" — HSK {entry.hsk_level.replace('-', '–')}"
+    level = f" — {hsk_label(entry.hsk_level)}" if entry.hsk_level else ""
     lines = [
         f"{entry.simplified} ({entry.pinyin}){level}",
         f"Traditionell: {entry.traditional}",
@@ -39,12 +43,12 @@ def format_entry(entry: Entry, related_groups=None) -> str:
     if related_groups is not None:
         lines.extend(["", "Wörter mit gleichen Zeichen:"])
         if related_groups:
-            for index, char, group in related_groups:
-                lines.append(f"- {index + 1}. Zeichen: {char}")
+            for label, group in related_groups:
+                lines.append(f"- {label}")
                 for other in group:
                     translation = other.translations[0] if other.translations else ""
                     lines.append(
-                        f"  - {other.simplified} ({other.pinyin}) — {translation}"
+                        f"  - {other.simplified} ({other.pinyin}) — {hsk_label(other.hsk_level)} — {translation}"
                     )
         else:
             lines.append("- Keine weiteren Wörter mit gleichen Zeichen.")

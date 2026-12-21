@@ -127,41 +127,57 @@ class Dictionary:
     def lookup(self, query: str) -> Entry | None:
         return self._index.get(query.strip().casefold())
 
+    @staticmethod
+    def _level_key(entry: Entry) -> int:
+        if entry.hsk_level and entry.hsk_level[0].isdigit():
+            return int(entry.hsk_level[0])
+        return 999
+
+    def _sort_entries(self, entries) -> tuple[Entry, ...]:
+        return tuple(
+            sorted(entries, key=lambda item: (self._level_key(item), item.simplified))
+        )
+
     def related_entries(self, entry: Entry) -> tuple[Entry, ...]:
         related = {}
         for char in set(entry.simplified):
             for other in self._char_index.get(char, []):
                 if other.simplified != entry.simplified:
                     related[other.simplified] = other
-        return tuple(
-            sorted(
-                related.values(),
-                key=lambda item: (
-                    int(item.hsk_level[0]) if item.hsk_level and item.hsk_level[0].isdigit() else 999,
-                    item.simplified,
-                ),
-            )
-        )
+        return self._sort_entries(related.values())
 
-    def related_groups(self, entry: Entry) -> tuple[tuple[int, str, tuple[Entry, ...]], ...]:
+    def related_groups(self, entry: Entry) -> tuple[tuple[str, tuple[Entry, ...]], ...]:
         related = self.related_entries(entry)
-        groups = []
+        chars = list(dict.fromkeys(entry.simplified))
+        primary_groups = []
+        fallback_groups = []
         assigned = set()
-        seen_chars = set()
-        for index, char in enumerate(entry.simplified):
-            if char in seen_chars:
-                continue
-            seen_chars.add(char)
-            group = []
-            for other in related:
-                if other.simplified in assigned:
-                    continue
-                if char in other.simplified:
-                    group.append(other)
-                    assigned.add(other.simplified)
+        for char_index, char in enumerate(chars):
+            for related_index in (0, 1):
+                group = []
+                for other in related:
+                    if other.simplified in assigned:
+                        continue
+                    if (
+                        len(other.simplified) > related_index
+                        and other.simplified[related_index] == char
+                    ):
+                        group.append(other)
+                        assigned.add(other.simplified)
+                if group:
+                    label = f"{char_index + 1}. Zeichen {char} an {related_index + 1}. Stelle"
+                    primary_groups.append((label, self._sort_entries(group)))
+        for char_index, char in enumerate(chars):
+            group = [
+                other
+                for other in related
+                if other.simplified not in assigned and char in other.simplified
+            ]
             if group:
-                groups.append((index, char, tuple(group)))
-        return tuple(groups)
+                label = f"{char_index + 1}. Zeichen {char} an weiterer Stelle"
+                fallback_groups.append((label, self._sort_entries(group)))
+                assigned.update(other.simplified for other in group)
+        return tuple(primary_groups + fallback_groups)
 
     def __len__(self) -> int:
         return len(self._entries)

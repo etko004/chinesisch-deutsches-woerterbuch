@@ -60,13 +60,23 @@ class DictionaryTests(unittest.TestCase):
     def test_related_groups_are_separated_by_character(self) -> None:
         entry = self.dictionary.lookup("你好")
         groups = self.dictionary.related_groups(entry)
-        self.assertEqual([char for _, char, _ in groups], ["你", "好"])
-        for _, _, group in groups:
+        labels = [label for label, _ in groups]
+        self.assertEqual(labels[0], "1. Zeichen 你 an 1. Stelle")
+        self.assertIn("2. Zeichen 好 an 1. Stelle", labels)
+        seen = set()
+        for _, group in groups:
             self.assertTrue(group)
+            levels = [
+                int(other.hsk_level[0])
+                if other.hsk_level and other.hsk_level[0].isdigit()
+                else 999
+                for other in group
+            ]
+            self.assertEqual(levels, sorted(levels))
             for other in group:
+                self.assertNotIn(other.simplified, seen)
+                seen.add(other.simplified)
                 self.assertTrue(other.translations)
-        single = self.dictionary.lookup("爱")
-        self.assertEqual(len(self.dictionary.related_groups(single)), 1)
 
     def test_berlin_is_present_as_additional_entry(self) -> None:
         entry = self.dictionary.lookup("柏林")
