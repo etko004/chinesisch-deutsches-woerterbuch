@@ -42,6 +42,19 @@ python -m woerterbuch.gui
 
 Die Beispielbuttons zeigen `奇妙`, `糟糕`, `悲惨` und `柏林`. Unter der Ergebnisansicht befindet sich eine scrollbare Liste mit Wörtern mit gleichen Zeichen, getrennt nach der Position des gemeinsamen Zeichens und mit deutscher Übersetzung. Ein Klick auf einen Begriff öffnet dessen Wörterbucheintrag.
 
+## Desktop-Shortcut unter Windows
+
+1. Aktualisiere das Repository mit `git pull`.
+2. Öffne PowerShell im Projektordner und führe aus:
+
+   ```powershell
+   .\create-desktop-shortcut.ps1
+   ```
+
+3. Auf dem Desktop wird der Shortcut **Chinesisch-deutsches Wörterbuch** erstellt. Ein Doppelklick startet die grafische Oberfläche.
+
+Alternativ kannst du `start-woerterbuch.bat` manuell als Shortcut auf den Desktop ziehen.
+
 ## Kommandozeilenprogramm
 
 Vom Repository-Verzeichnis aus:
@@ -88,6 +101,7 @@ python -m unittest discover -s tests -v
 ## Projektstruktur
 
 - `woerterbuch/`: Python-Paket, Kommandozeilenprogramm und grafische Oberfläche
+- `start-woerterbuch.bat` und `create-desktop-shortcut.ps1`: Windows-Start und Desktop-Shortcut
 - `data/words.json`: vollständige HSK-3.0-Wörterbuchdaten plus Zusatz-Eintrag für `柏林`
 - `data/SOURCES.md`: Quellen und Qualitätshinweise
 - `data/LICENSE`: Lizenztext der kompilierten Datenbank
