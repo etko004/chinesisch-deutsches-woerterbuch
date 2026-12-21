@@ -9,10 +9,15 @@ DEFAULT_DATA_PATH = Path(__file__).resolve().parent.parent / "data" / "words.jso
 
 
 @dataclass(frozen=True)
-class SimilarWord:
-    word: str
-    pinyin: str
-    note: str
+class DecompositionPart:
+    char: str
+    meaning: str
+
+
+@dataclass(frozen=True)
+class Example:
+    chinese: str
+    german: str
 
 
 @dataclass(frozen=True)
@@ -20,10 +25,10 @@ class Entry:
     simplified: str
     traditional: str
     pinyin: str
+    part_of_speech: tuple[str, ...]
     translations: tuple[str, ...]
-    usage: tuple[str, ...]
-    similar: tuple[SimilarWord, ...]
-    etymology: str
+    decomposition: tuple[DecompositionPart, ...]
+    examples: tuple[Example, ...]
     hsk_level: str | None = None
     generated_fields: tuple[str, ...] = ()
 
@@ -43,21 +48,39 @@ def _text_list(value: Any, field: str, position: int) -> tuple[str, ...]:
     )
 
 
-def _similar_words(value: Any, position: int) -> tuple[SimilarWord, ...]:
+def _decomposition(value: Any, position: int) -> tuple[DecompositionPart, ...]:
     if not isinstance(value, list):
-        raise ValueError(f"Eintrag {position}: 'similar' muss eine Liste sein.")
-    words = []
+        raise ValueError(f"Eintrag {position}: 'decomposition' muss eine Liste sein.")
+    parts = []
     for index, item in enumerate(value):
         if not isinstance(item, dict):
-            raise ValueError(f"Eintrag {position}: 'similar[{index}]' muss ein Objekt sein.")
-        words.append(
-            SimilarWord(
-                word=_text(item.get("word"), f"similar[{index}].word", position),
-                pinyin=_text(item.get("pinyin"), f"similar[{index}].pinyin", position),
-                note=_text(item.get("note"), f"similar[{index}].note", position),
+            raise ValueError(f"Eintrag {position}: 'decomposition[{index}]' muss ein Objekt sein.")
+        meaning = item.get("meaning", "")
+        if not isinstance(meaning, str):
+            raise ValueError(f"Eintrag {position}: 'decomposition[{index}].meaning' muss Text sein.")
+        parts.append(
+            DecompositionPart(
+                char=_text(item.get("char"), f"decomposition[{index}].char", position),
+                meaning=meaning.strip(),
             )
         )
-    return tuple(words)
+    return tuple(parts)
+
+
+def _examples(value: Any, position: int) -> tuple[Example, ...]:
+    if not isinstance(value, list):
+        raise ValueError(f"Eintrag {position}: 'examples' muss eine Liste sein.")
+    examples = []
+    for index, item in enumerate(value):
+        if not isinstance(item, dict):
+            raise ValueError(f"Eintrag {position}: 'examples[{index}]' muss ein Objekt sein.")
+        examples.append(
+            Example(
+                chinese=_text(item.get("chinese"), f"examples[{index}].chinese", position),
+                german=_text(item.get("german"), f"examples[{index}].german", position),
+            )
+        )
+    return tuple(examples)
 
 
 def _parse_entry(value: Any, position: int) -> Entry:
@@ -73,10 +96,10 @@ def _parse_entry(value: Any, position: int) -> Entry:
         simplified=_text(value.get("simplified"), "simplified", position),
         traditional=_text(value.get("traditional"), "traditional", position),
         pinyin=_text(value.get("pinyin"), "pinyin", position),
+        part_of_speech=_text_list(value.get("part_of_speech"), "part_of_speech", position),
         translations=_text_list(value.get("translations"), "translations", position),
-        usage=_text_list(value.get("usage"), "usage", position),
-        similar=_similar_words(value.get("similar"), position),
-        etymology=_text(value.get("etymology"), "etymology", position),
+        decomposition=_decomposition(value.get("decomposition"), position),
+        examples=_examples(value.get("examples"), position),
         hsk_level=hsk_level,
         generated_fields=tuple(
             _text(field, f"generated_fields[{index}]", position)

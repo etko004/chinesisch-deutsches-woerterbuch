@@ -1,3 +1,3 @@
-from .dictionary import Dictionary, Entry, SimilarWord
+from .dictionary import DecompositionPart, Dictionary, Entry, Example
 
-__all__ = ["Dictionary", "Entry", "SimilarWord"]
+__all__ = ["DecompositionPart", "Dictionary", "Entry", "Example"]

@@ -16,36 +16,38 @@ def format_entry(entry: Entry) -> str:
         f"{entry.simplified} ({entry.pinyin}){level}",
         f"Traditionell: {entry.traditional}",
         "",
-        "Deutsche Übersetzungen:",
+        "Wortart:",
     ]
+    if entry.part_of_speech:
+        lines.append("- " + ", ".join(entry.part_of_speech))
+    else:
+        lines.append("- Keine Wortart verfügbar.")
+    lines.extend(["", "Deutsche Übersetzungen:"])
     if entry.translations:
         lines.extend(f"- {translation}" for translation in entry.translations)
     else:
         lines.append("- Keine deutsche Übersetzung verfügbar.")
-    lines.extend(["", "Besonderheiten der Verwendung:"])
-    if entry.usage:
-        lines.extend(f"- {note}" for note in entry.usage)
+    lines.extend(["", "Wortzerlegung:"])
+    if entry.decomposition:
+        for part in entry.decomposition:
+            meaning = part.meaning or "Bedeutung nicht verfügbar"
+            lines.append(f"- {part.char}: {meaning}")
     else:
-        lines.append("- Keine Verwendungshinweise verfügbar.")
-    lines.extend(["", "Chinesische Begriffe mit ähnlicher Bedeutung:"])
-    if entry.similar:
+        lines.append("- Keine Zerlegung verfügbar.")
+    lines.extend(["", "Beispielsätze:"])
+    if entry.examples:
         lines.extend(
-            f"- {item.word} ({item.pinyin}): {item.note}"
-            for item in entry.similar
+            f"- {example.chinese} — {example.german}"
+            for example in entry.examples
         )
     else:
-        lines.append("- Keine weiteren Einträge vorhanden.")
-    lines.extend(["", "Etymologie:"])
-    if entry.etymology:
-        lines.append(f"- {entry.etymology}")
-    else:
-        lines.append("- Keine Etymologie verfügbar.")
+        lines.append("- Keine Beispielsätze verfügbar.")
     if entry.generated_fields:
         labels = {
             "translations": "deutsche Übersetzungen",
-            "usage": "Verwendung",
-            "similar": "ähnliche Begriffe",
-            "etymology": "Etymologie",
+            "part_of_speech": "Wortart",
+            "decomposition": "Zeichenzerlegung",
+            "examples": "Beispielsätze",
         }
         generated = ", ".join(
             labels.get(field, field) for field in entry.generated_fields
@@ -61,7 +63,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="woerterbuch",
         description=(
-            "Suche chinesische Wörter mit Pinyin, deutschen Übersetzungen und Etymologie."
+            "Suche chinesische Wörter mit Pinyin, Wortart, deutscher Bedeutung und Beispielen."
         ),
     )
     parser.add_argument(

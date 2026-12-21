@@ -16,10 +16,12 @@ class CliTests(unittest.TestCase):
         output = stdout.getvalue()
         self.assertIn("nǐ hǎo", output)
         self.assertIn("HSK 1", output)
+        self.assertIn("Wortart:", output)
         self.assertIn("Deutsche Übersetzungen:", output)
-        self.assertIn("Besonderheiten der Verwendung:", output)
-        self.assertIn("Chinesische Begriffe mit ähnlicher Bedeutung:", output)
-        self.assertIn("Etymologie:", output)
+        self.assertIn("Wortzerlegung:", output)
+        self.assertIn("Beispielsätze:", output)
+        self.assertNotIn("Chinesische Begriffe mit ähnlicher Bedeutung:", output)
+        self.assertNotIn("Etymologie:", output)
         self.assertEqual(stderr.getvalue(), "")
 
     def test_generated_fields_are_mentioned(self) -> None:
@@ -36,16 +38,16 @@ class CliTests(unittest.TestCase):
             simplified="测试",
             traditional="測試",
             pinyin="cè shì",
+            part_of_speech=(),
             translations=(),
-            usage=(),
-            similar=(),
-            etymology="",
+            decomposition=(),
+            examples=(),
         )
         output = format_entry(entry)
+        self.assertIn("Keine Wortart verfügbar.", output)
         self.assertIn("Keine deutsche Übersetzung verfügbar.", output)
-        self.assertIn("Keine Verwendungshinweise verfügbar.", output)
-        self.assertIn("Keine weiteren Einträge vorhanden.", output)
-        self.assertIn("Keine Etymologie verfügbar.", output)
+        self.assertIn("Keine Zerlegung verfügbar.", output)
+        self.assertIn("Keine Beispielsätze verfügbar.", output)
 
     def test_gui_flag_is_accepted(self) -> None:
         args = build_parser().parse_args(["--gui"])

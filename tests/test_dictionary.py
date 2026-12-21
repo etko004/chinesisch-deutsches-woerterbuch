@@ -14,6 +14,7 @@ class DictionaryTests(unittest.TestCase):
         self.assertEqual(entry.pinyin, "nǐ hǎo")
         self.assertIn("Hallo", entry.translations)
         self.assertEqual(entry.hsk_level, "1")
+        self.assertIn("Interj", entry.part_of_speech)
 
     def test_finds_traditional_chinese(self) -> None:
         entry = self.dictionary.lookup("謝謝")
@@ -40,23 +41,29 @@ class DictionaryTests(unittest.TestCase):
     def test_full_hsk_database_is_loaded(self) -> None:
         self.assertEqual(len(self.dictionary), 10898)
         for entry in self.dictionary.entries:
+            self.assertIsInstance(entry.part_of_speech, tuple)
             self.assertIsInstance(entry.translations, tuple)
-            self.assertIsInstance(entry.usage, tuple)
-            self.assertIsInstance(entry.similar, tuple)
-            self.assertTrue(entry.etymology)
+            self.assertIsInstance(entry.decomposition, tuple)
+            self.assertIsInstance(entry.examples, tuple)
             self.assertIsNotNone(entry.hsk_level)
+            self.assertLessEqual(len(entry.examples), 3)
 
     def test_generated_fields_are_recorded(self) -> None:
         entry = next(
             entry for entry in self.dictionary.entries if entry.generated_fields
         )
-        self.assertIn("etymology", entry.generated_fields)
+        self.assertIn("decomposition", entry.generated_fields)
 
-    def test_empty_similar_list_is_allowed(self) -> None:
+    def test_decomposition_contains_characters(self) -> None:
+        entry = self.dictionary.lookup("你好")
+        self.assertEqual([part.char for part in entry.decomposition], ["你", "好"])
+        self.assertTrue(all(part.meaning for part in entry.decomposition))
+
+    def test_empty_part_of_speech_is_allowed(self) -> None:
         entry = next(
-            entry for entry in self.dictionary.entries if not entry.similar
+            entry for entry in self.dictionary.entries if not entry.part_of_speech
         )
-        self.assertEqual(entry.similar, ())
+        self.assertEqual(entry.part_of_speech, ())
 
 
 if __name__ == "__main__":
