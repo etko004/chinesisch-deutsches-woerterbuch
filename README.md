@@ -50,7 +50,7 @@ Die Beispielbuttons zeigen `奇妙`, `糟糕`, `悲惨` und `柏林`. Unter der 
    .\create-desktop-shortcut.ps1
    ```
 
-3. Auf dem Desktop wird der Shortcut **Chinesisch-deutsches Wörterbuch** erstellt. Ein Doppelklick startet die grafische Oberfläche. Der Shortcut startet Python direkt.
+3. Auf dem Desktop wird der Shortcut **Chinesisch-deutsches Wörterbuch** erstellt. Ein Doppelklick startet die grafische Oberfläche. Der Shortcut startet bei Bedarf `pythonw.exe` und öffnet keine Python-Konsole.
 
 Falls ein älterer Shortcut Notepad öffnet, lösche ihn und führe das Skript erneut aus.
 
