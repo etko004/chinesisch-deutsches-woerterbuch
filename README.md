@@ -40,7 +40,7 @@ Alternativ:
 python -m woerterbuch.gui
 ```
 
-Die Beispielbuttons zeigen `奇妙`, `糟糕`, `悲惨` und `柏林`. Unter der Ergebnisansicht befindet sich eine scrollbare Liste mit Wörtern mit gleichen Zeichen, getrennt nach der Position des gemeinsamen Zeichens und mit deutscher Übersetzung. Ein Klick auf einen Begriff öffnet dessen Wörterbucheintrag.
+Die Beispielbuttons zeigen `奇妙`, `糟糕`, `悲惨` und `柏林`. Unter der Ergebnisansicht befindet sich eine scrollbare Liste mit Wörtern mit gleichen Zeichen, getrennt nach der Position des gemeinsamen Zeichens und mit deutscher Übersetzung. Ein Klick auf einen Begriff öffnet dessen Wörterbucheintrag. Auch die Begriffe im Haupttext sind anklickbar; beim Darüberfahren erscheint ein Hand-Cursor.
 
 ## Desktop-Shortcut unter Windows
 

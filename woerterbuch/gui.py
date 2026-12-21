@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 import sys
 
 try:
@@ -86,6 +87,8 @@ class DictionaryApp:
             font=("Segoe UI", 11),
         )
         self.result.pack(fill="both", expand=True)
+        self.result.bind("<Button-1>", self._open_text_related)
+        self.result.bind("<Motion>", self._set_related_cursor)
         self.result.tag_configure(
             "title",
             font=("Segoe UI", 18, "bold"),
@@ -161,6 +164,7 @@ class DictionaryApp:
         )
         self.status.pack(fill="x", pady=(12, 0))
         self.related_entries = []
+        self.related_tags = {}
         self.search_entry.focus_set()
         self._show_welcome()
 
@@ -170,6 +174,7 @@ class DictionaryApp:
         self.result.insert("end", text, tag)
         self.related_list.delete(0, "end")
         self.related_entries = []
+        self.related_tags = {}
         self.result.configure(state="disabled")
 
     def _show_welcome(self) -> None:
@@ -186,6 +191,8 @@ class DictionaryApp:
     def _show_entry(self, entry: Entry) -> None:
         self.result.configure(state="normal")
         self.result.delete("1.0", "end")
+        self.related_tags = {}
+        in_related = False
         for index, line in enumerate(
             format_entry(entry, self.dictionary.related_groups(entry)).splitlines()
         ):
@@ -193,6 +200,19 @@ class DictionaryApp:
                 tag = "title"
             elif index == 1:
                 tag = "subtitle"
+            elif line == "Wörter mit gleichen Zeichen:":
+                in_related = True
+                tag = "section"
+            elif in_related and line.startswith("- ") and "Zeichen:" in line:
+                tag = "section"
+            elif in_related and line.startswith("  - "):
+                match = re.match(r"^\s*-\s+(\S+)", line)
+                other = self.dictionary.lookup(match.group(1)) if match else None
+                if other:
+                    tag = f"related_{len(self.related_tags)}"
+                    self.related_tags[tag] = other
+                else:
+                    tag = "body"
             elif line.startswith("Hinweis:"):
                 tag = "note"
             elif line.endswith(":"):
@@ -212,6 +232,19 @@ class DictionaryApp:
                     "end", f"{other.simplified} — {translation}"
                 )
                 self.related_entries.append(other)
+
+    def _open_text_related(self, event) -> None:
+        index = self.result.index(f"@{event.x},{event.y}")
+        for tag in self.result.tag_names(index):
+            if tag in self.related_tags:
+                self.search_word(self.related_tags[tag].simplified)
+                return
+
+    def _set_related_cursor(self, event) -> None:
+        index = self.result.index(f"@{event.x},{event.y}")
+        tags = self.result.tag_names(index)
+        cursor = "hand2" if any(tag in self.related_tags for tag in tags) else "xterm"
+        self.result.configure(cursor=cursor)
 
     def _open_related(self, event) -> None:
         index = self.related_list.nearest(event.y)
