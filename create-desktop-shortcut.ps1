@@ -5,7 +5,11 @@ if (-not $python) {
 }
 $desktop = [Environment]::GetFolderPath([Environment+SpecialFolder]::Desktop)
 $shortcutPath = Join-Path $desktop "Chinesisch-deutsches Wörterbuch.lnk"
-$shortcut = $WScript.CreateObject("WScript.Shell").CreateShortcut($shortcutPath)
+if (Test-Path $shortcutPath) {
+    Remove-Item $shortcutPath -Force
+}
+$shell = New-Object -ComObject WScript.Shell
+$shortcut = $shell.CreateShortcut($shortcutPath)
 $shortcut.TargetPath = $python.Source
 $shortcut.Arguments = "-m woerterbuch --gui"
 $shortcut.WorkingDirectory = $projectRoot
