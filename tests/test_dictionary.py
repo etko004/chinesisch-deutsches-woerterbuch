@@ -38,8 +38,8 @@ class DictionaryTests(unittest.TestCase):
     def test_unknown_word_returns_none(self) -> None:
         self.assertIsNone(self.dictionary.lookup("xyzzynichtvorhanden"))
 
-    def test_full_hsk_database_is_loaded(self) -> None:
-        self.assertEqual(len(self.dictionary), 10899)
+    def test_full_database_is_loaded(self) -> None:
+        self.assertEqual(len(self.dictionary), 160352)
         for entry in self.dictionary.entries:
             self.assertIsInstance(entry.part_of_speech, tuple)
             self.assertIsInstance(entry.translations, tuple)
@@ -170,9 +170,17 @@ class DictionaryTests(unittest.TestCase):
         self.assertEqual(entry.hsk_level, "3")
         self.assertIn("Meer, Ozean", entry.translations)
 
-    def test_removed_additional_entries_are_not_available(self) -> None:
-        self.assertIsNone(self.dictionary.lookup("柏林"))
-        self.assertIsNone(self.dictionary.lookup("大海"))
+    def test_berlin_and_sea_are_available(self) -> None:
+        self.assertEqual(self.dictionary.lookup("柏林").pinyin, "bó lín")
+        self.assertEqual(self.dictionary.lookup("大海").pinyin, "dà hǎi")
+
+    def test_handedict_additional_entries_are_loaded(self) -> None:
+        for word, pinyin in (("直前", "zhí qián"), ("柏林", "bó lín"), ("大海", "dà hǎi")):
+            entry = self.dictionary.lookup(word)
+            self.assertIsNotNone(entry, word)
+            self.assertEqual(entry.pinyin, pinyin, word)
+            self.assertEqual(entry.hsk_level, "Zusatz", word)
+            self.assertTrue(entry.translations, word)
 
     def test_who_uses_requested_pinyin(self) -> None:
         entry = self.dictionary.lookup("谁")

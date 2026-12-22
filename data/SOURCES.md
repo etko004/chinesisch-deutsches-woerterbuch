@@ -1,12 +1,12 @@
 # Datenquellen und Lizenzen
 
-Die Datenbank `words.json` enthält 10.898 HSK-3.0-Einträge plus den Zusatz-Eintrag `虎鲸`. Die Stufen 7–9 teilen sich in der offiziellen Liste ein gemeinsames Vokabularband.
+Die Datenbank `words.json` enthält 10.898 HSK-3.0-Einträge, den Zusatz-Eintrag `虎鲸` und 149.453 weitere HanDeDict-Einträge (insgesamt 160.352). Die Stufen 7–9 teilen sich in der offiziellen Liste ein gemeinsames Vokabularband.
 
 ## Quellen
 
 - **HSK-3.0-Wortliste**: [bezlant/hsk-3-vocabulary](https://github.com/bezlant/hsk-3-vocabulary), basierend auf dem HSK-Prüfungsoutline von November 2025. Lizenz: [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
 - **HanDeDict**: [gugray/HanDeDict](https://github.com/gugray/HanDeDict) und [handedict.zydeo.net](https://handedict.zydeo.net/). Deutsche Bedeutungen, Wortartangaben und Einzelzeichenbedeutungen für die Wortzerlegung. Lizenz: [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/).
-- **HanDeDict-Übernahme**: Alle verfügbaren Bedeutungen der aktiven Einträge aus `handedict.u8` wurden für 10.138 der 10.899 vorhandenen Wörter über vereinfachte oder traditionelle Schrift und Pinyin abgeglichen. Beispiele und erkennbare Wortart-/Fachmarks wurden entfernt; gültige bestehende Übersetzungen blieben erhalten und wurden ohne Duplikate ergänzt. Für 761 Wörter ohne sicheren HanDeDict-Treffer blieben die bisherigen Übersetzungen unverändert.
+- **HanDeDict-Übernahme**: Die aktive Datei `handedict.u8` enthält 161.365 Einträge; ein defekter Datensatz mit Ersatzzeichen wurde ausgelassen. Für bereits vorhandene HSK-Einträge wurden die verfügbaren Bedeutungen über vereinfachte oder traditionelle Schrift und Pinyin abgeglichen. Zusätzlich wurden 149.453 bisher fehlende eindeutige Einträge übernommen; Homographen wurden zusammengeführt. Beispiele und erkennbare Wortart-/Fachmarkierungen wurden aus den Übersetzungen entfernt. Neue Einträge tragen das HSK-Level `Zusatz`; `柏林` und `大海` sind ausdrücklich enthalten. Die manuell korrigierte Bedeutung von `观` wurde beibehalten.
 - **Maschinelle Übersetzungen**: Google Translate. Diese Felder sind pro Eintrag in `generated_fields` gekennzeichnet.
 - **Manuell gepflegte Einträge**: acht Einträge wurden aus der ursprünglichen Projektfassung übernommen; `虎鲸` wurde als zusätzlicher Eintrag ergänzt. `谁` verwendet die Pinyin-Schreibweise `shéi`.
 

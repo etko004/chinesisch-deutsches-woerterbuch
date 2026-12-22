@@ -74,11 +74,11 @@ class CliTests(unittest.TestCase):
         self.assertIn("Keine deutsche Übersetzung verfügbar.", output)
         self.assertIn("Keine Zerlegung verfügbar.", output)
 
-    def test_removed_word_returns_error(self) -> None:
+    def test_nonexistent_word_returns_error(self) -> None:
         stdout = io.StringIO()
         stderr = io.StringIO()
         with redirect_stdout(stdout), redirect_stderr(stderr):
-            result = main(["柏林"])
+            result = main(["xyzzynichtvorhanden2"])
         self.assertEqual(result, 1)
         self.assertEqual(stdout.getvalue(), "")
         self.assertIn("Kein Eintrag", stderr.getvalue())
