@@ -36,10 +36,10 @@ class DictionaryTests(unittest.TestCase):
         self.assertIsNotNone(entry)
 
     def test_unknown_word_returns_none(self) -> None:
-        self.assertIsNone(self.dictionary.lookup("unbekannt"))
+        self.assertIsNone(self.dictionary.lookup("xyzzynichtvorhanden"))
 
     def test_full_hsk_database_is_loaded(self) -> None:
-        self.assertEqual(len(self.dictionary), 10899)
+        self.assertEqual(len(self.dictionary), 10900)
         for entry in self.dictionary.entries:
             self.assertIsInstance(entry.part_of_speech, tuple)
             self.assertIsInstance(entry.translations, tuple)
@@ -91,6 +91,19 @@ class DictionaryTests(unittest.TestCase):
                 self.assertIn(char, other.traditional)
                 if position is not None:
                     self.assertEqual(other.traditional[position], char)
+
+    def test_tone_free_pinyin_and_german_search(self) -> None:
+        self.assertEqual(self.dictionary.lookup("nihao").simplified, "你好")
+        self.assertEqual(self.dictionary.lookup("ni hao").simplified, "你好")
+        self.assertEqual(self.dictionary.lookup("hallo").simplified, "你好")
+        self.assertEqual(self.dictionary.lookup("nv").simplified, "女")
+        self.assertEqual(self.dictionary.lookup("Killerwal").simplified, "虎鲸")
+
+    def test_tiger_whale_is_present_as_additional_entry(self) -> None:
+        entry = self.dictionary.lookup("虎鲸")
+        self.assertIsNotNone(entry)
+        self.assertEqual(entry.traditional, "虎鯨")
+        self.assertEqual(entry.hsk_level, "Zusatz")
 
     def test_berlin_is_present_as_additional_entry(self) -> None:
         entry = self.dictionary.lookup("柏林")

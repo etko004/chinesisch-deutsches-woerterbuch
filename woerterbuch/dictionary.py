@@ -1,11 +1,35 @@
 from __future__ import annotations
 
 import json
+import re
+import unicodedata
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 DEFAULT_DATA_PATH = Path(__file__).resolve().parent.parent / "data" / "words.json"
+
+
+def _normalize_pinyin(value: str) -> str:
+    decomposed = unicodedata.normalize("NFD", value)
+    normalized = []
+    for char in decomposed:
+        if char == "\u0308" and normalized and normalized[-1] == "u":
+            normalized[-1] = "v"
+            continue
+        if char.isalnum() and not unicodedata.combining(char):
+            normalized.append(char.casefold())
+    return "".join(normalized)
+
+
+def _normalize_text(value: str) -> str:
+    value = value.casefold().replace("ß", "ss")
+    decomposed = unicodedata.normalize("NFD", value)
+    return "".join(
+        char
+        for char in decomposed
+        if char.isalnum() and not unicodedata.combining(char)
+    )
 
 
 @dataclass(frozen=True)
@@ -101,6 +125,25 @@ class Dictionary:
                 self._char_index.setdefault(char, []).append(entry)
             for char in set(entry.traditional):
                 self._traditional_char_index.setdefault(char, []).append(entry)
+        self._search_records = []
+        for entry in entries:
+            pinyin_forms = {_normalize_pinyin(entry.pinyin)}
+            pinyin_forms.update(
+                _normalize_pinyin(part)
+                for part in re.split(r"[\s,;/·\-’']+", entry.pinyin)
+            )
+            pinyin_forms = {form for form in pinyin_forms if form}
+            pinyin_forms.update(form.replace("v", "u") for form in tuple(pinyin_forms))
+            translations = tuple(_normalize_text(item) for item in entry.translations)
+            self._search_records.append(
+                (
+                    entry,
+                    entry.simplified.casefold(),
+                    entry.traditional.casefold(),
+                    pinyin_forms,
+                    translations,
+                )
+            )
 
     @classmethod
     def from_file(cls, path: Path) -> "Dictionary":
@@ -127,8 +170,44 @@ class Dictionary:
     def entries(self) -> tuple[Entry, ...]:
         return self._entries
 
+    def search(self, query: str, limit: int = 10) -> tuple[Entry, ...]:
+        query = query.strip()
+        if not query or limit <= 0:
+            return ()
+        pinyin_query = _normalize_pinyin(query)
+        text_query = _normalize_text(query)
+        folded_query = query.casefold()
+        scored = []
+        for entry, simplified, traditional, pinyin_forms, translations in self._search_records:
+            scores = []
+            if folded_query in (simplified, traditional):
+                scores.append(0)
+            elif query in entry.simplified or query in entry.traditional:
+                scores.append(2)
+            if pinyin_query:
+                if pinyin_query in pinyin_forms:
+                    scores.append(1)
+                elif any(form.startswith(pinyin_query) for form in pinyin_forms):
+                    scores.append(3)
+            if text_query:
+                for translation in translations:
+                    if translation == text_query:
+                        scores.append(1)
+                    elif translation.startswith(text_query):
+                        scores.append(3)
+                    elif text_query in translation:
+                        scores.append(4)
+            if scores:
+                scored.append((min(scores), self._level_key(entry), entry.simplified, entry))
+        scored.sort(key=lambda item: item[:3])
+        return tuple(item[3] for item in scored[:limit])
+
     def lookup(self, query: str) -> Entry | None:
-        return self._index.get(query.strip().casefold())
+        entry = self._index.get(query.strip().casefold())
+        if entry is not None:
+            return entry
+        matches = self.search(query, limit=1)
+        return matches[0] if matches else None
 
     @staticmethod
     def _level_key(entry: Entry) -> int:

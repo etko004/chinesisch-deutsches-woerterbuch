@@ -91,7 +91,7 @@ class CliTests(unittest.TestCase):
         stdout = io.StringIO()
         stderr = io.StringIO()
         with redirect_stdout(stdout), redirect_stderr(stderr):
-            result = main(["unbekannt"])
+            result = main(["xyzzynichtvorhanden"])
         self.assertEqual(result, 1)
         self.assertEqual(stdout.getvalue(), "")
         self.assertIn("Kein Eintrag", stderr.getvalue())

@@ -18,8 +18,6 @@ LATIN_FONT = "Garamond"
 PINYIN_FONT = "Times New Roman"
 CHINESE_FONT = "Segoe UI"
 CHINESE_SIZE_BONUS = 3
-SIMPLIFIED_LABEL = "Standard simplified"
-TRADITIONAL_LABEL = "Standard traditional"
 TEXT_FAMILIES = {
     "latin": LATIN_FONT,
     "pinyin": PINYIN_FONT,
@@ -152,7 +150,7 @@ class DictionaryApp:
         if "clam" in style.theme_names():
             style.theme_use("clam")
         style.configure("TButton", font=self._font(11), padding=8)
-        style.configure("TEntry", font=self._font(13), padding=8)
+        style.configure("TEntry", font=self._font(20), padding=8)
         style.configure(
             "Chinese.TButton",
             font=self._font(11 + CHINESE_SIZE_BONUS, family=CHINESE_FONT),
@@ -172,7 +170,7 @@ class DictionaryApp:
         if icon_path.exists():
             try:
                 self._orca_source_image = tk.PhotoImage(file=str(icon_path))
-                self.orca_image = self._orca_source_image.subsample(4, 4)
+                self.orca_image = self._orca_source_image.subsample(8, 8)
             except (OSError, tk.TclError):
                 self.orca_image = None
 
@@ -195,7 +193,7 @@ class DictionaryApp:
         ).pack(side="left")
         tk.Label(
             header,
-            text="HSK 3.0 · 10.898 Einträge · Wortart, Pinyin und Zerlegung",
+            text=f"HSK 3.0 · {len(self.dictionary)} Einträge · Wortart, Pinyin und Zerlegung",
             font=self._font(11),
             fg="#64748b",
             bg="#f4f6fb",
@@ -210,18 +208,13 @@ class DictionaryApp:
             fg="#64748b",
             bg="#f4f6fb",
         ).pack(side="left", padx=(0, 6))
-        self.script_var = tk.StringVar(value=SIMPLIFIED_LABEL)
-        self.script_selector = ttk.Combobox(
+        self.script_button = ttk.Button(
             mode_frame,
-            textvariable=self.script_var,
-            values=(SIMPLIFIED_LABEL, TRADITIONAL_LABEL),
-            state="readonly",
-            width=22,
+            text="简 / 繁",
+            style="Chinese.TButton",
+            command=self._toggle_script_mode,
         )
-        self.script_selector.pack(side="left")
-        self.script_selector.bind(
-            "<<ComboboxSelected>>", self._on_script_mode_changed
-        )
+        self.script_button.pack(side="left")
 
         search_frame = ttk.Frame(container)
         search_frame.pack(fill="x", pady=(20, 12))
@@ -229,11 +222,31 @@ class DictionaryApp:
         self.search_entry = ttk.Entry(search_frame, textvariable=self.search_var)
         self.search_entry.pack(side="left", fill="x", expand=True)
         self.search_entry.bind("<Return>", lambda _: self.search())
+        self.search_entry.bind("<KeyRelease>", self._on_search_key_release)
         ttk.Button(search_frame, text="Suchen", command=self.search).pack(
             side="left", padx=(10, 0)
         )
 
-        examples = ttk.Frame(container)
+        self.suggestions = tk.Text(
+            container,
+            height=5,
+            wrap="none",
+            relief="flat",
+            bg="white",
+            fg="#1f2937",
+            padx=8,
+            pady=4,
+            font=self._font(12),
+        )
+        self.suggestions.configure(state="disabled")
+        self._configure_text_fonts(self.suggestions)
+        self.suggestions.bind("<Button-1>", self._open_suggestion)
+        self.suggestions.bind("<Return>", self._open_suggestion_key)
+        self._suggestions_visible = False
+        self.suggestion_tags = {}
+
+        self.examples_frame = ttk.Frame(container)
+        examples = self.examples_frame
         examples.pack(fill="x", pady=(0, 16))
         tk.Label(
             examples,
@@ -244,7 +257,7 @@ class DictionaryApp:
         ).pack(side="left")
         self.example_entries = []
         self.example_buttons = []
-        for word in ("奇妙", "糟糕", "悲惨", "柏林"):
+        for word in ("奇妙", "糟糕", "悲惨", "虎鲸"):
             entry = self.dictionary.lookup(word)
             if entry is None:
                 continue
@@ -266,6 +279,7 @@ class DictionaryApp:
         left_frame = tk.Frame(content, bg="white")
         left_frame.grid(row=0, column=0, sticky="nsew")
         right_frame = tk.Frame(content, bg="#f4f6fb", width=430)
+        self.right_frame = right_frame
         right_frame.grid(row=0, column=1, sticky="nsew", padx=(16, 0))
         right_frame.grid_propagate(False)
 
@@ -358,7 +372,8 @@ class DictionaryApp:
         for widget in (
             self.root,
             self.search_entry,
-            self.script_selector,
+            self.script_button,
+            self.suggestions,
             self.result,
             self.related_list,
         ):
@@ -370,6 +385,18 @@ class DictionaryApp:
         self.search_entry.focus_set()
         self._show_welcome()
 
+    def _set_related_visible(self, visible: bool) -> None:
+        if visible:
+            self.right_frame.grid(row=0, column=1, sticky="nsew", padx=(16, 0))
+        else:
+            self.right_frame.grid_forget()
+
+    def _hide_suggestions(self) -> None:
+        self.suggestion_tags = {}
+        if self._suggestions_visible:
+            self.suggestions.pack_forget()
+            self._suggestions_visible = False
+
     def _replace_result(self, text: str, tag: str) -> None:
         self.current_entry = None
         self.result.configure(state="normal")
@@ -380,6 +407,8 @@ class DictionaryApp:
         self.related_list_tags = {}
         self.related_list.configure(state="disabled")
         self.result.configure(state="disabled")
+        self._hide_suggestions()
+        self._set_related_visible(False)
 
     def _show_welcome(self) -> None:
         examples = ", ".join(self._entry_word(entry) for entry in self.example_entries)
@@ -395,6 +424,7 @@ class DictionaryApp:
 
     def _show_entry(self, entry: Entry) -> None:
         self.current_entry = entry
+        self._hide_suggestions()
         self.result.configure(state="normal")
         self.result.delete("1.0", "end")
         for index, line in enumerate(
@@ -424,9 +454,8 @@ class DictionaryApp:
             ("HSK", "Wort", "Pinyin", "Übersetzung"), "table_header"
         )
         row_index = 0
-        for char, related_index, group in self.dictionary.related_groups(
-            entry, traditional=self.traditional_mode
-        ):
+        groups = self.dictionary.related_groups(entry, traditional=self.traditional_mode)
+        for char, related_index, group in groups:
             for other in group:
                 tag = f"list_related_{len(self.related_list_tags)}"
                 self.related_list_tags[tag] = other
@@ -445,6 +474,7 @@ class DictionaryApp:
                 )
                 row_index += 1
         self.related_list.configure(state="disabled")
+        self._set_related_visible(bool(groups))
 
     def _insert_related_row(
         self,
@@ -483,8 +513,53 @@ class DictionaryApp:
         self._insert_styled_text(self.related_list, translation, row_tags, row_style)
         self._insert_styled_text(self.related_list, "\n", row_tags, row_style)
 
-    def _on_script_mode_changed(self, _event=None) -> None:
-        self.traditional_mode = self.script_var.get() == TRADITIONAL_LABEL
+    def _on_search_key_release(self, event) -> None:
+        if getattr(event, "keysym", "") in {"Return", "Escape"}:
+            return
+        self._update_suggestions()
+
+    def _update_suggestions(self) -> None:
+        query = self.search_var.get().strip()
+        if len(query) < 2 and not any(_is_chinese_character(char) for char in query):
+            self._hide_suggestions()
+            return
+        entries = self.dictionary.search(query, limit=5)
+        if not entries:
+            self._hide_suggestions()
+            return
+        self.suggestions.configure(state="normal")
+        self.suggestions.delete("1.0", "end")
+        self.suggestion_tags = {}
+        for index, entry in enumerate(entries):
+            tag = f"suggestion_{index}"
+            self.suggestion_tags[tag] = entry
+            translation = entry.translations[0] if entry.translations else ""
+            text = f"{self._entry_word(entry)}  {entry.pinyin}  {translation}\n"
+            self._insert_styled_text(
+                self.suggestions, text, (tag,), "body", pinyin_text=entry.pinyin
+            )
+        self.suggestions.configure(state="disabled")
+        if not self._suggestions_visible:
+            self.suggestions.pack(fill="x", before=self.examples_frame, pady=(0, 8))
+            self._suggestions_visible = True
+
+    def _open_suggestion(self, event) -> None:
+        index = self.suggestions.index(f"@{event.x},{event.y}")
+        self._open_suggestion_at(index)
+
+    def _open_suggestion_key(self, _event) -> None:
+        line = self.suggestions.index("insert").split(".")[0]
+        self._open_suggestion_at(f"{line}.0")
+
+    def _open_suggestion_at(self, index: str) -> None:
+        for tag in self.suggestions.tag_names(index):
+            entry = self.suggestion_tags.get(tag)
+            if entry is not None:
+                self.search_word(self._entry_word(entry))
+                return
+
+    def _toggle_script_mode(self) -> None:
+        self.traditional_mode = not self.traditional_mode
         for button, entry in self.example_buttons:
             button.configure(text=self._entry_word(entry))
         if self.current_entry is not None:

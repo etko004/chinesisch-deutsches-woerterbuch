@@ -287132,6 +287132,30 @@
         }
       ],
       "generated_fields": []
+    },
+    {
+      "simplified": "虎鲸",
+      "traditional": "虎鯨",
+      "pinyin": "hǔ jīng",
+      "hsk_level": "Zusatz",
+      "part_of_speech": [
+        "N"
+      ],
+      "translations": [
+        "Killerwal",
+        "Orca"
+      ],
+      "decomposition": [
+        {
+          "char": "虎",
+          "meaning": "Tiger"
+        },
+        {
+          "char": "鲸",
+          "meaning": "Wal"
+        }
+      ],
+      "generated_fields": []
     }
   ]
 }
