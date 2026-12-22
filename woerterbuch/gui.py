@@ -292,9 +292,9 @@ class DictionaryApp:
         )
         self.status.pack(fill="x", pady=(12, 0))
         for widget in (self.root, self.search_entry, self.result, self.related_list):
-            for sequence in ("<Control-Plus>", "<Control-KP_Add>", "<Control-equal>"):
+            for sequence in ("<Control-plus>", "<Control-KP_Add>", "<Control-equal>"):
                 widget.bind(sequence, self._zoom_in)
-            for sequence in ("<Control-Minus>", "<Control-KP_Subtract>"):
+            for sequence in ("<Control-minus>", "<Control-KP_Subtract>"):
                 widget.bind(sequence, self._zoom_out)
         self.related_list_tags = {}
         self.related_tags = {}
