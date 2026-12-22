@@ -17,8 +17,10 @@ from .dictionary import DEFAULT_DATA_PATH, Dictionary, Entry
 
 
 LATIN_FONT = "Garamond"
+TITLE_FONT = "Mom´sTypewriter"
+TITLE_FONT_PATH = Path(__file__).resolve().parent.parent / "assets" / "MomsTypewriter.ttf"
 PINYIN_FONT = "Times New Roman"
-CHINESE_FONT = "Segoe UI"
+CHINESE_FONT = "Microsoft YaHei"
 CHINESE_SIZE_BONUS = 3
 
 BACKGROUND = "#f4f6f8"
@@ -65,6 +67,21 @@ def _is_chinese_character(char: str) -> bool:
     )
 
 
+def _register_font(path: Path) -> bool:
+    if sys.platform != "win32" or not path.is_file():
+        return False
+    import ctypes
+
+    try:
+        gdi32 = ctypes.WinDLL("gdi32", use_last_error=True)
+        add_font = gdi32.AddFontResourceExW
+        add_font.argtypes = [ctypes.c_wchar_p, ctypes.c_ulong, ctypes.c_void_p]
+        add_font.restype = ctypes.c_int
+        return bool(add_font(str(path), 0x10, None))
+    except (OSError, AttributeError):
+        return False
+
+
 class DictionaryApp:
     def __init__(self, root: tk.Tk) -> None:
         self.root = root
@@ -72,6 +89,9 @@ class DictionaryApp:
         self.root.geometry("1160x740")
         self.root.minsize(860, 540)
         self.root.configure(bg=BACKGROUND)
+        self.title_font_family = TITLE_FONT
+        if sys.platform == "win32" and not _register_font(TITLE_FONT_PATH):
+            self.title_font_family = LATIN_FONT
         self.dictionary = Dictionary.from_file(DEFAULT_DATA_PATH)
         self.traditional_mode = False
         self.current_entry: Entry | None = None
@@ -313,7 +333,7 @@ class DictionaryApp:
         tk.Label(
             title_row,
             text="Chinesisch-deutsches Wörterbuch",
-            font=self._font(24, "bold"),
+            font=self._font(24, "bold", family=self.title_font_family),
             fg=ACCENT_DARK,
             bg=BACKGROUND,
         ).pack(side="left")
@@ -364,7 +384,7 @@ class DictionaryApp:
         self.search_entry.bind("<KeyRelease>", self._on_search_key_release)
         ttk.Button(
             search_frame,
-            text="Suchen",
+            text="🔍",
             style="Accent.TButton",
             command=self.search,
         ).pack(side="left", padx=(10, 0))

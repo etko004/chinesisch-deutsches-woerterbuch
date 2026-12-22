@@ -12,8 +12,8 @@ Ein lokales Programm für chinesische Wörter mit Pinyin, Wortart, HSK-Level, de
 - Suche nach Pinyin mit oder ohne Tonzeichen
 - Automatische, hellblaue Vorschläge unter der Suchzeile, deren Höhe sich an die Anzahl der Treffer anpasst
 - Wortart und HSK-Level in der Ausgabe
-- Chinesische Zeichen in Segoe UI und drei Punkte größer, Pinyin in Times New Roman und lateinische Texte in Garamond
-- Deutsche Übersetzungen, einschließlich aller verfügbaren HanDeDict-Bedeutungen für sicher zugeordnete Einträge; zusätzliche HanDeDict-Wörter sind mit `Zusatz` gekennzeichnet
+- Chinesische Zeichen in Microsoft YaHei und drei Punkte größer, Pinyin in Times New Roman und lateinische Texte in Garamond; die Überschrift links oben verwendet Mom´sTypewriter
+- Deutsche Übersetzungen, einschließlich aller verfügbaren HanDeDict-Bedeutungen für sicher zugeordnete Einträge; zusätzliche HanDeDict-Wörter erhalten kein HSK-Label
 - Wortzerlegung mit der Bedeutung der einzelnen Zeichen; bei Ein-Zeichen-Wörtern wird diese Sektion ausgelassen
 - Rechte, klickbare Related-Tabelle nur mit HSK-Begriffen, mit HSK-Level, Pinyin und Übersetzung, kompakten Spalten, alternierenden hellblauen Zeilen und fett markiertem gemeinsamem Zeichen; HanDeDict-Zusatz Einträge werden dort ausgeblendet
 - Maschinell ergänzte Felder bleiben in `generated_fields` dokumentiert, werden aber nicht angezeigt
@@ -48,7 +48,7 @@ Die Suchzeile verwendet eine deutlich größere Schrift in einer weißen Suchkar
 
 Die Sektion **Online-Wörterbücher** enthält klickbare Links zu LEO, PONS, NAVER und ZDIC. LEO und PONS verwenden ohne Suchbegriff keine Query und nach der Eingabe den URL-kodierten Suchbegriff. NAVER führt dauerhaft zu `https://english.dict.naver.com/english-chinese-dictionary/#/main`, ZDIC dauerhaft zu `https://zdic.net`.
 
-Mit **Strg +** (auch **Strg +=** oder Plus auf dem Ziffernblock) und **Strg −** (auch Minus auf dem Ziffernblock) wird nur die Schrift der Bereiche unter der Suchzeile größer oder kleiner. Kopfzeile und Suchzeile bleiben unverändert. Die Schriftarten bleiben dabei erhalten: Segoe UI mit drei Punkten Zusatzgröße für chinesische Zeichen, Times New Roman für Pinyin und Garamond für lateinische Texte.
+Mit **Strg +** (auch **Strg +=** oder Plus auf dem Ziffernblock) und **Strg −** (auch Minus auf dem Ziffernblock) wird nur die Schrift der Bereiche unter der Suchzeile größer oder kleiner. Kopfzeile und Suchzeile bleiben unverändert. Die Schriftarten bleiben dabei erhalten: Microsoft YaHei mit drei Punkten Zusatzgröße für chinesische Zeichen, Times New Roman für Pinyin und Garamond für lateinische Texte.
 
 ## Desktop-Shortcut unter Windows
 
@@ -117,7 +117,7 @@ python -m unittest discover -s tests -v
 
 - `woerterbuch/`: Python-Paket, Kommandozeilenprogramm und grafische Oberfläche
 - `start-woerterbuch.bat` und `create-desktop-shortcut.ps1`: Windows-Start und Desktop-Shortcut
-- `assets/orca.ico` und `assets/orca.png`: Orcas-Grafik für Desktop-Shortcut und App-Kopf
+- `assets/orca.ico` und `assets/orca.png`: Orcas-Grafik für Desktop-Shortcut und App-Kopf; `assets/MomsTypewriter.ttf` mit Lizenznotiz `assets/MTReadme.txt`: Titelschrift
 - `data/words.json`: vollständige HSK-3.0-Wörterbuchdaten plus dem Zusatz-Eintrag `虎鲸`
 - `data/SOURCES.md`: Quellen und Qualitätshinweise
 - `data/LICENSE`: Lizenztext der kompilierten Datenbank

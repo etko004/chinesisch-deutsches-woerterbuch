@@ -9,10 +9,8 @@ from .dictionary import DEFAULT_DATA_PATH, Dictionary, Entry
 
 
 def hsk_label(level: str | None) -> str:
-    if not level:
-        return "ohne HSK"
-    if level == "Zusatz":
-        return "Zusatz"
+    if not level or level == "Zusatz":
+        return ""
     return f"HSK {level.replace('-', '–')}"
 
 
@@ -27,7 +25,8 @@ def _traditional_part_char(entry: Entry, char: str) -> str:
 def format_entry(
     entry: Entry, related_groups=None, traditional_mode: bool = False
 ) -> str:
-    level = f" — {hsk_label(entry.hsk_level)}" if entry.hsk_level else ""
+    level_label = hsk_label(entry.hsk_level)
+    level = f" — {level_label}" if level_label else ""
     primary = entry.traditional if traditional_mode else entry.simplified
     secondary_label = "Vereinfacht" if traditional_mode else "Traditionell"
     secondary = entry.simplified if traditional_mode else entry.traditional

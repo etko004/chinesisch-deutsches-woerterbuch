@@ -2,7 +2,7 @@ import io
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 
-from woerterbuch.cli import build_parser, format_entry, main
+from woerterbuch.cli import build_parser, format_entry, hsk_label, main
 from woerterbuch.dictionary import DecompositionPart, Entry
 
 
@@ -49,6 +49,22 @@ class CliTests(unittest.TestCase):
         self.assertNotIn("Wortzerlegung:", output)
         self.assertNotIn("- 愛: lieben", output)
         self.assertNotIn("Wortart:", output)
+
+    def test_non_hsk_level_is_not_displayed(self) -> None:
+        entry = Entry(
+            simplified="测试",
+            traditional="測試",
+            pinyin="cè shì",
+            part_of_speech=(),
+            translations=(),
+            decomposition=(),
+            hsk_level="Zusatz",
+        )
+        output = format_entry(entry)
+        self.assertTrue(output.startswith("测试 (cè shì)\n"))
+        self.assertNotIn("Zusatz", output)
+        self.assertEqual(hsk_label("Zusatz"), "")
+        self.assertEqual(hsk_label(None), "")
 
     def test_generated_hint_is_not_shown(self) -> None:
         stdout = io.StringIO()
