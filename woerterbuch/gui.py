@@ -575,7 +575,7 @@ class DictionaryApp:
         right_frame = tk.Frame(
             content,
             bg=SURFACE,
-            width=430,
+            width=600,
             highlightbackground=BORDER,
             highlightthickness=1,
             padx=12,
