@@ -23,6 +23,7 @@ PINYIN_FONT = "Times New Roman"
 CHINESE_FONT = "Microsoft YaHei"
 CHINESE_SIZE_BONUS = 3
 HSK_LEVELS = ("1", "2", "3", "4", "5", "6", "7-9")
+HSK_ROW_HEIGHT = 26
 
 BACKGROUND = "#f4f6f8"
 SURFACE = "#ffffff"
@@ -109,6 +110,8 @@ class DictionaryApp:
         self._hsk_part_of_speech_selector = None
         self._hsk_list_count_var = None
         self._hsk_list_level = "1"
+        self._hsk_zoom_step = 0
+        self._hsk_zoom_fonts = []
         self._build_ui()
 
     def _font(
@@ -228,6 +231,66 @@ class DictionaryApp:
     def _zoom_out(self, _event) -> str:
         self._change_zoom(-1)
         return "break"
+
+    def _bind_zoom_controls(self, widget, *, hsk: bool = False) -> None:
+        zoom_in = self._zoom_in_hsk if hsk else self._zoom_in
+        zoom_out = self._zoom_out_hsk if hsk else self._zoom_out
+        for sequence in ("<Control-plus>", "<Control-KP_Add>", "<Control-equal>"):
+            widget.bind(sequence, zoom_in)
+        for sequence in ("<Control-minus>", "<Control-KP_Subtract>"):
+            widget.bind(sequence, zoom_out)
+        for sequence in (
+            "<Control-MouseWheel>",
+            "<Control-Button-4>",
+            "<Control-Button-5>",
+        ):
+            widget.bind(
+                sequence,
+                lambda event, hsk=hsk: self._on_zoom_gesture(event, hsk),
+            )
+
+    def _on_zoom_gesture(self, event, hsk: bool = False) -> str:
+        delta = getattr(event, "delta", 0)
+        number = getattr(event, "num", None)
+        if delta:
+            direction = 1 if delta > 0 else -1
+        elif number == 4:
+            direction = 1
+        elif number == 5:
+            direction = -1
+        else:
+            return "break"
+        if hsk:
+            self._change_hsk_zoom(direction)
+        else:
+            self._change_zoom(direction)
+        return "break"
+
+    def _change_hsk_zoom(self, direction: int) -> None:
+        self._hsk_zoom_step = max(-5, min(8, self._hsk_zoom_step + direction))
+        factor = 1.1 ** self._hsk_zoom_step
+        for font, base_size in self._hsk_zoom_fonts:
+            font.configure(size=max(1, round(base_size * factor)))
+        if self._hsk_list_window is not None:
+            ttk.Style(self._hsk_list_window).configure(
+                "HskList.Treeview",
+                rowheight=max(HSK_ROW_HEIGHT, round(HSK_ROW_HEIGHT * factor)),
+            )
+
+    def _zoom_in_hsk(self, _event) -> str:
+        self._change_hsk_zoom(1)
+        return "break"
+
+    def _zoom_out_hsk(self, _event) -> str:
+        self._change_hsk_zoom(-1)
+        return "break"
+
+    def _hsk_font(self, size: int, weight: str = "normal", family: str = LATIN_FONT):
+        font = tkfont.Font(family=family, size=size, weight=weight)
+        self._hsk_zoom_fonts.append((font, size))
+        factor = 1.1 ** self._hsk_zoom_step
+        font.configure(size=max(1, round(size * factor)))
+        return font
 
     def _entry_word(self, entry: Entry) -> str:
         return entry.traditional if self.traditional_mode else entry.simplified
@@ -690,10 +753,7 @@ class DictionaryApp:
             self.result,
             self.related_list,
         ):
-            for sequence in ("<Control-plus>", "<Control-KP_Add>", "<Control-equal>"):
-                widget.bind(sequence, self._zoom_in)
-            for sequence in ("<Control-minus>", "<Control-KP_Subtract>"):
-                widget.bind(sequence, self._zoom_out)
+            self._bind_zoom_controls(widget)
         self.related_list_tags = {}
         for frame in (container, self.content_frame):
             frame.bind(
@@ -991,6 +1051,8 @@ class DictionaryApp:
         window.protocol("WM_DELETE_WINDOW", self._close_hsk_lists)
         container = tk.Frame(window, bg=BACKGROUND, padx=16, pady=16)
         container.pack(fill="both", expand=True)
+        style = ttk.Style(window)
+        style.configure("HskList.TCombobox", font=self._hsk_font(11))
 
         filters = tk.Frame(container, bg=BACKGROUND)
         filters.pack(fill="x", pady=(0, 12))
@@ -999,7 +1061,7 @@ class DictionaryApp:
         tk.Label(
             filters,
             text="HSK-Stufe:",
-            font=self._font(10, "bold"),
+            font=self._hsk_font(10, "bold"),
             bg=BACKGROUND,
         ).grid(row=0, column=0, sticky="w")
         level_var = tk.StringVar()
@@ -1011,13 +1073,14 @@ class DictionaryApp:
             values=HSK_LEVELS,
             state="readonly",
             width=10,
+            style="HskList.TCombobox",
         )
         level_selector.grid(row=0, column=1, sticky="ew", padx=(4, 16))
         level_selector.bind("<<ComboboxSelected>>", lambda _: self._change_hsk_level())
         tk.Label(
             filters,
             text="Wortart:",
-            font=self._font(10, "bold"),
+            font=self._hsk_font(10, "bold"),
             bg=BACKGROUND,
         ).grid(row=0, column=2, sticky="w")
         part_var = tk.StringVar()
@@ -1028,6 +1091,7 @@ class DictionaryApp:
             textvariable=part_var,
             state="readonly",
             width=18,
+            style="HskList.TCombobox",
         )
         self._hsk_part_of_speech_selector.grid(row=0, column=3, sticky="ew", padx=(4, 0))
         self._hsk_part_of_speech_selector.bind(
@@ -1037,7 +1101,7 @@ class DictionaryApp:
         tk.Label(
             container,
             textvariable=self._hsk_list_count_var,
-            font=self._font(10),
+            font=self._hsk_font(10),
             fg=MUTED_COLOR,
             bg=BACKGROUND,
         ).pack(side="bottom", anchor="e", pady=(8, 0))
@@ -1045,18 +1109,17 @@ class DictionaryApp:
         list_frame.pack(fill="both", expand=True)
         list_frame.rowconfigure(0, weight=1)
         list_frame.columnconfigure(0, weight=1)
-        style = ttk.Style(window)
         style.configure(
             "HskList.Treeview",
-            font=self._font(11, family=CHINESE_FONT),
-            rowheight=26,
+            font=self._hsk_font(11, family=CHINESE_FONT),
+            rowheight=HSK_ROW_HEIGHT,
             background=SURFACE,
             fieldbackground=SURFACE,
             foreground=TEXT_COLOR,
         )
         style.configure(
             "HskList.Treeview.Heading",
-            font=self._font(11, "bold"),
+            font=self._hsk_font(11, "bold"),
             background=ACCENT_SOFT,
             foreground=ACCENT_DARK,
         )
@@ -1088,6 +1151,18 @@ class DictionaryApp:
         tree.bind("<Return>", self._open_hsk_list_entry)
         self._update_hsk_part_of_speech_choices()
         self._update_hsk_list()
+        for widget in (
+            window,
+            container,
+            filters,
+            level_selector,
+            self._hsk_part_of_speech_selector,
+            tree,
+            vertical,
+            horizontal,
+        ):
+            self._bind_zoom_controls(widget, hsk=True)
+        self._change_hsk_zoom(0)
 
     def _close_hsk_lists(self) -> None:
         if self._hsk_list_window is not None:
@@ -1099,6 +1174,7 @@ class DictionaryApp:
         self._hsk_part_of_speech_var = None
         self._hsk_part_of_speech_selector = None
         self._hsk_list_count_var = None
+        self._hsk_zoom_fonts.clear()
 
     def _change_hsk_level(self) -> None:
         if self._hsk_list_level_var is None or self._hsk_part_of_speech_var is None:

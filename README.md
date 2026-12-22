@@ -51,7 +51,7 @@ Die Sektion **Online-Wörterbücher** enthält klickbare Links zu LEO, PONS, NAV
 
 Über den Button **HSK-Listen** rechts oben kannst du die Vokabellisten der HSK-Stufen 1–6 und 7–9 öffnen. Die Tabelle zeigt Wort, Pinyin, Wortart und Übersetzung mit alternierenden Zeilen. Du kannst nach HSK-Stufe und Wortart filtern; ein Doppelklick oder Return öffnet den ausgewählten Eintrag. Die Liste verwendet dieselbe vereinfachte oder traditionelle Anzeige wie das Hauptfenster.
 
-Mit **Strg +** (auch **Strg +=** oder Plus auf dem Ziffernblock) und **Strg −** (auch Minus auf dem Ziffernblock) wird nur die Schrift der Bereiche unter der Suchzeile größer oder kleiner. Kopfzeile und Suchzeile bleiben unverändert. Die Schriftarten bleiben dabei erhalten: Microsoft YaHei mit drei Punkten Zusatzgröße für chinesische Zeichen, Times New Roman für Pinyin und Garamond für lateinische Texte.
+Mit **Strg +** (auch **Strg +=** oder Plus auf dem Ziffernblock) und **Strg −** (auch Minus auf dem Ziffernblock) werden die Bereiche unter der Suchzeile größer oder kleiner. Im Fenster **HSK-Listen** wirken dieselben Tasten auf die Liste. Zusätzlich unterstützt die Anwendung **Strg+Mausrad** und **Strg+Button 4/5** für Trackpad-/Mausrad-Gesten. Kopfzeile und Suchzeile bleiben unverändert. Die Schriftarten bleiben dabei erhalten: Microsoft YaHei mit drei Punkten Zusatzgröße für chinesische Zeichen, Times New Roman für Pinyin und Garamond für lateinische Texte.
 
 ## Desktop-Shortcut unter Windows
 
