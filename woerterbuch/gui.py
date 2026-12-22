@@ -171,7 +171,7 @@ class DictionaryApp:
         if "clam" in style.theme_names():
             style.theme_use("clam")
         style.configure("TButton", font=self._font(11), padding=8)
-        style.configure("TEntry", font=self._font(40), padding=12)
+        style.configure("TEntry", font=self._font(64, family=LATIN_FONT), padding=12)
         style.configure(
             "Search.TEntry",
             font=self._font(64, family=LATIN_FONT),
