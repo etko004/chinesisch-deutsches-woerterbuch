@@ -133,6 +133,7 @@ class DictionaryApp:
             if widget is not None:
                 widget.configure(tabs=tabs)
         self.root.after_idle(self._update_result_scrollbar)
+        self.root.after_idle(self._position_suggestions)
 
     def _update_result_scrollbar(self) -> None:
         if not hasattr(self, "result_scrollbar"):
@@ -272,7 +273,10 @@ class DictionaryApp:
             fg="#1f2937",
             padx=8,
             pady=4,
-            font=self._font(10, zoomable=True),
+            font=self._font(
+                TEXT_STYLE_SPECS["suggestion"][0] + CHINESE_SIZE_BONUS,
+                zoomable=True,
+            ),
         )
         self.suggestions.configure(state="disabled")
         self._configure_text_fonts(self.suggestions)
@@ -469,6 +473,11 @@ class DictionaryApp:
             for sequence in ("<Control-minus>", "<Control-KP_Subtract>"):
                 widget.bind(sequence, self._zoom_out)
         self.related_list_tags = {}
+        for frame in (container, self.content_frame):
+            frame.bind(
+                "<Configure>",
+                lambda _event: self.root.after_idle(self._position_suggestions),
+            )
         self.search_entry.focus_set()
         self._show_welcome()
 
@@ -643,7 +652,7 @@ class DictionaryApp:
         self.suggestions.configure(state="disabled")
         self._suggestions_visible = True
         self._position_suggestions()
-        self.suggestions.after_idle(self.suggestions.lift)
+        self.suggestions.after_idle(self._position_suggestions)
 
     def _position_suggestions(self) -> None:
         if not self._suggestions_visible:
@@ -652,7 +661,15 @@ class DictionaryApp:
         x = self.search_frame.winfo_x()
         y = self.search_frame.winfo_y() + self.search_frame.winfo_height()
         width = self.search_frame.winfo_width()
-        height = self.suggestions.winfo_reqheight()
+        line_height = max(
+            font.metrics("linespace")
+            for (style, _family), (_, font) in self._text_font_tags.items()
+            if style == "suggestion"
+        )
+        height = max(
+            self.suggestions.winfo_reqheight(),
+            len(self.suggestion_tags) * line_height + 8,
+        )
         self.suggestions.place(
             x=x,
             y=y,
