@@ -41,6 +41,8 @@ python -m woerterbuch.gui
 
 Die Beispielbuttons zeigen `奇妙`, `糟糕`, `悲惨` und `柏林`. Alle Begriffe mit gleichen Zeichen stehen in einer gemeinsamen Tabelle mit den Spalten `HSK`, `Wort`, `Pinyin` und `Übersetzung`. Die Reihenfolge folgt der Position des gemeinsamen Zeichens: erst 1. Zeichen an 1. und 2. Stelle, dann 2. Zeichen an 1. und 2. Stelle; innerhalb jeder Positionsgruppe werden die Begriffe nach HSK-Level sortiert. Es gibt keine separaten Tabellen oder Zeichen-Zwischenüberschriften. Das gemeinsame Zeichen ist fett. Ein Klick auf einen Begriff in der Tabelle oder in der scrollbaren Liste öffnet dessen Wörterbucheintrag. Beim Darüberfahren erscheint ein Hand-Cursor.
 
+Mit **Strg +** (auch **Strg +=** oder Plus auf dem Ziffernblock) und **Strg −** (auch Minus auf dem Ziffernblock) kann die Schrift der Oberfläche größer oder kleiner gestellt werden.
+
 ## Desktop-Shortcut unter Windows
 
 1. Aktualisiere das Repository mit `git pull`.

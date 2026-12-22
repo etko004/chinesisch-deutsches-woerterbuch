@@ -4,6 +4,7 @@ import sys
 
 try:
     import tkinter as tk
+    from tkinter import font as tkfont
     from tkinter import messagebox, ttk
 except ImportError as error:
     raise SystemExit(f"Grafische Oberfläche nicht verfügbar: {error}") from error
@@ -20,14 +21,39 @@ class DictionaryApp:
         self.root.minsize(720, 520)
         self.root.configure(bg="#f4f6fb")
         self.dictionary = Dictionary.from_file(DEFAULT_DATA_PATH)
+        self._zoom_step = 0
+        self._zoom_fonts: list[tuple[tkfont.Font, int]] = []
+        self._zoom_tabs = (160, 320, 500)
         self._build_ui()
+
+    def _font(self, size: int, weight: str = "normal", slant: str = "roman") -> tkfont.Font:
+        font = tkfont.Font(family="Segoe UI", size=size, weight=weight, slant=slant)
+        self._zoom_fonts.append((font, size))
+        return font
+
+    def _change_zoom(self, direction: int) -> None:
+        self._zoom_step = max(-5, min(8, self._zoom_step + direction))
+        factor = 1.1 ** self._zoom_step
+        for font, base_size in self._zoom_fonts:
+            font.configure(size=max(1, round(base_size * factor)))
+        result = getattr(self, "result", None)
+        if result is not None:
+            result.configure(tabs=tuple(round(tab * factor) for tab in self._zoom_tabs))
+
+    def _zoom_in(self, _event) -> str:
+        self._change_zoom(1)
+        return "break"
+
+    def _zoom_out(self, _event) -> str:
+        self._change_zoom(-1)
+        return "break"
 
     def _build_ui(self) -> None:
         style = ttk.Style(self.root)
         if "clam" in style.theme_names():
             style.theme_use("clam")
-        style.configure("TButton", font=("Segoe UI", 11), padding=8)
-        style.configure("TEntry", font=("Segoe UI", 13), padding=8)
+        style.configure("TButton", font=self._font(11), padding=8)
+        style.configure("TEntry", font=self._font(13), padding=8)
 
         container = tk.Frame(self.root, bg="#f4f6fb", padx=24, pady=24)
         container.pack(fill="both", expand=True)
@@ -37,14 +63,14 @@ class DictionaryApp:
         tk.Label(
             header,
             text="Chinesisch-deutsches Wörterbuch",
-            font=("Segoe UI", 22, "bold"),
+            font=self._font(22, "bold"),
             fg="#1d4ed8",
             bg="#f4f6fb",
         ).pack(anchor="w")
         tk.Label(
             header,
             text="HSK 3.0 · 10.898 Einträge · Wortart, Pinyin und Zerlegung",
-            font=("Segoe UI", 11),
+            font=self._font(11),
             fg="#64748b",
             bg="#f4f6fb",
         ).pack(anchor="w", pady=(4, 0))
@@ -64,7 +90,7 @@ class DictionaryApp:
         tk.Label(
             examples,
             text="Beispiele:",
-            font=("Segoe UI", 10),
+            font=self._font(10),
             fg="#64748b",
             bg="#f4f6fb",
         ).pack(side="left")
@@ -83,66 +109,66 @@ class DictionaryApp:
             fg="#1f2937",
             padx=18,
             pady=18,
-            font=("Segoe UI", 11),
+            font=self._font(11),
         )
         self.result.pack(fill="both", expand=True)
-        self.result.configure(tabs=(160, 320, 500))
+        self.result.configure(tabs=self._zoom_tabs)
         self.result.bind("<Button-1>", self._open_text_related)
         self.result.bind("<Motion>", self._set_related_cursor)
         self.result.tag_configure(
             "title",
-            font=("Segoe UI", 18, "bold"),
+            font=self._font(18, "bold"),
             foreground="#1d4ed8",
             spacing3=8,
         )
         self.result.tag_configure(
             "subtitle",
-            font=("Segoe UI", 11),
+            font=self._font(11),
             foreground="#64748b",
             spacing3=12,
         )
         self.result.tag_configure(
             "section",
-            font=("Segoe UI", 12, "bold"),
+            font=self._font(12, "bold"),
             foreground="#0f172a",
             spacing1=12,
             spacing3=4,
         )
         self.result.tag_configure(
             "body",
-            font=("Segoe UI", 11),
+            font=self._font(11),
             foreground="#1f2937",
             spacing3=4,
         )
         self.result.tag_configure(
             "note",
-            font=("Segoe UI", 10, "italic"),
+            font=self._font(10, slant="italic"),
             foreground="#92400e",
             spacing1=12,
         )
         self.result.tag_configure(
             "error",
-            font=("Segoe UI", 12),
+            font=self._font(12),
             foreground="#b91c1c",
             spacing1=20,
         )
 
         self.result.tag_configure(
             "table_header",
-            font=("Segoe UI", 11, "bold"),
+            font=self._font(11, "bold"),
             foreground="#0f172a",
             spacing1=8,
             spacing3=4,
         )
         self.result.tag_configure(
             "related_bold",
-            font=("Segoe UI", 11, "bold"),
+            font=self._font(11, "bold"),
         )
 
         self.related_label = tk.Label(
             container,
             text="Wörter mit gleichen Zeichen (zum Öffnen anklicken):",
-            font=("Segoe UI", 10),
+            font=self._font(10),
             fg="#64748b",
             bg="#f4f6fb",
         )
@@ -152,7 +178,7 @@ class DictionaryApp:
         self.related_list = tk.Listbox(
             related_frame,
             height=6,
-            font=("Segoe UI", 11),
+            font=self._font(11),
             activestyle="none",
             relief="flat",
         )
@@ -170,11 +196,16 @@ class DictionaryApp:
         self.status = tk.Label(
             container,
             text=f"{len(self.dictionary)} Einträge · HSK 3.0",
-            font=("Segoe UI", 9),
+            font=self._font(9),
             fg="#64748b",
             bg="#f4f6fb",
         )
         self.status.pack(fill="x", pady=(12, 0))
+        for widget in (self.root, self.search_entry, self.result, self.related_list):
+            for sequence in ("<Control-Plus>", "<Control-KP_Add>", "<Control-equal>"):
+                widget.bind(sequence, self._zoom_in)
+            for sequence in ("<Control-Minus>", "<Control-KP_Subtract>"):
+                widget.bind(sequence, self._zoom_out)
         self.related_entries = []
         self.related_tags = {}
         self.search_entry.focus_set()
