@@ -19,5 +19,7 @@ $shortcut.TargetPath = $pythonPath
 $shortcut.Arguments = "-m woerterbuch --gui"
 $shortcut.WorkingDirectory = $projectRoot
 $shortcut.Description = "Chinesisch-deutsches Wörterbuch"
+$iconPath = Join-Path $projectRoot "assets\orca.ico"
+$shortcut.IconLocation = "$iconPath,0"
 $shortcut.Save()
 Write-Output "Desktop-Shortcut erstellt: $shortcutPath"
