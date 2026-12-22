@@ -146,13 +146,13 @@ class Dictionary:
                     related[other.simplified] = other
         return self._sort_entries(related.values())
 
-    def related_groups(self, entry: Entry) -> tuple[tuple[str, tuple[Entry, ...]], ...]:
+    def related_groups(self, entry: Entry) -> tuple[tuple[str, int | None, tuple[Entry, ...]], ...]:
         related = self.related_entries(entry)
         chars = list(dict.fromkeys(entry.simplified))
         primary_groups = []
         fallback_groups = []
         assigned = set()
-        for char_index, char in enumerate(chars):
+        for char in chars:
             for related_index in (0, 1):
                 group = []
                 for other in related:
@@ -165,17 +165,15 @@ class Dictionary:
                         group.append(other)
                         assigned.add(other.simplified)
                 if group:
-                    label = f"{char_index + 1}. Zeichen {char} an {related_index + 1}. Stelle"
-                    primary_groups.append((label, self._sort_entries(group)))
-        for char_index, char in enumerate(chars):
+                    primary_groups.append((char, related_index, self._sort_entries(group)))
+        for char in chars:
             group = [
                 other
                 for other in related
                 if other.simplified not in assigned and char in other.simplified
             ]
             if group:
-                label = f"{char_index + 1}. Zeichen {char} an weiterer Stelle"
-                fallback_groups.append((label, self._sort_entries(group)))
+                fallback_groups.append((char, None, self._sort_entries(group)))
                 assigned.update(other.simplified for other in group)
         return tuple(primary_groups + fallback_groups)
 

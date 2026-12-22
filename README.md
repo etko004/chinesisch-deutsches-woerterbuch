@@ -12,7 +12,7 @@ Ein lokales Programm für chinesische Wörter mit Pinyin, Wortart, HSK-Level, de
 - Wortart und HSK-Level in der Ausgabe
 - Deutsche Übersetzungen
 - Wortzerlegung mit der Bedeutung der einzelnen Zeichen
-- In der GUI klickbare Liste aller Korpuswörter mit gleichen Zeichen, gruppiert nach Zeichenposition und mit Übersetzung
+- In der GUI klickbare Tabelle aller Korpuswörter mit gleichen Zeichen, gruppiert nach Zeichenposition und mit Pinyin, Übersetzung und HSK-Level; das gemeinsame Zeichen ist fett
 - Maschinell ergänzte Felder bleiben in `generated_fields` dokumentiert, werden aber nicht angezeigt
 
 ## Datenbank
@@ -39,7 +39,7 @@ Alternativ:
 python -m woerterbuch.gui
 ```
 
-Die Beispielbuttons zeigen `奇妙`, `糟糕`, `悲惨` und `柏林`. Unter der Ergebnisansicht befindet sich eine scrollbare Liste mit Wörtern mit gleichen Zeichen, getrennt nach der Position des gemeinsamen Zeichens, mit HSK-Level und deutscher Übersetzung. Innerhalb der Gruppen werden sie nach HSK-Level sortiert. Die Gruppen folgen der Reihenfolge: 1. Zeichen an 1. und 2. Stelle, dann 2. Zeichen an 1. und 2. Stelle. Ein Klick auf einen Begriff öffnet dessen Wörterbucheintrag. Auch die Begriffe im Haupttext sind anklickbar; beim Darüberfahren erscheint ein Hand-Cursor.
+Die Beispielbuttons zeigen `奇妙`, `糟糕`, `悲惨` und `柏林`. Die Begriffe mit gleichen Zeichen werden in einer Tabelle mit den Spalten `Wort`, `Pinyin`, `Übersetzung` und `HSK` angezeigt. Die Tabelle ist nach der Position des gemeinsamen Zeichens gruppiert: erst 1. Zeichen an 1. und 2. Stelle, dann 2. Zeichen an 1. und 2. Stelle. Innerhalb der Gruppen werden die Begriffe nach HSK-Level sortiert; das gemeinsame Zeichen ist fett. Ein Klick auf einen Begriff in der Tabelle oder in der scrollbaren Liste öffnet dessen Wörterbucheintrag. Beim Darüberfahren erscheint ein Hand-Cursor.
 
 ## Desktop-Shortcut unter Windows
 

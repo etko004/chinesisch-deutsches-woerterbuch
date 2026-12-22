@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import re
 import sys
 
 try:
@@ -87,6 +86,7 @@ class DictionaryApp:
             font=("Segoe UI", 11),
         )
         self.result.pack(fill="both", expand=True)
+        self.result.configure(tabs=(160, 320, 500))
         self.result.bind("<Button-1>", self._open_text_related)
         self.result.bind("<Motion>", self._set_related_cursor)
         self.result.tag_configure(
@@ -125,6 +125,25 @@ class DictionaryApp:
             font=("Segoe UI", 12),
             foreground="#b91c1c",
             spacing1=20,
+        )
+
+        self.result.tag_configure(
+            "table_header",
+            font=("Segoe UI", 11, "bold"),
+            foreground="#0f172a",
+            spacing1=8,
+            spacing3=4,
+        )
+        self.result.tag_configure(
+            "related_group",
+            font=("Segoe UI", 12, "bold"),
+            foreground="#1d4ed8",
+            spacing1=8,
+            spacing3=4,
+        )
+        self.result.tag_configure(
+            "related_bold",
+            font=("Segoe UI", 11, "bold"),
         )
 
         self.related_label = tk.Label(
@@ -192,47 +211,71 @@ class DictionaryApp:
         self.result.configure(state="normal")
         self.result.delete("1.0", "end")
         self.related_tags = {}
-        in_related = False
-        for index, line in enumerate(
-            format_entry(entry, self.dictionary.related_groups(entry)).splitlines()
-        ):
+        for index, line in enumerate(format_entry(entry).splitlines()):
             if index == 0:
                 tag = "title"
             elif index == 1:
                 tag = "subtitle"
-            elif line == "Wörter mit gleichen Zeichen:":
-                in_related = True
-                tag = "section"
-            elif in_related and line.startswith("- ") and "Zeichen:" in line:
-                tag = "section"
-            elif in_related and line.startswith("  - "):
-                match = re.match(r"^\s*-\s+(\S+)", line)
-                other = self.dictionary.lookup(match.group(1)) if match else None
-                if other:
-                    tag = f"related_{len(self.related_tags)}"
-                    self.related_tags[tag] = other
-                else:
-                    tag = "body"
-            elif line.startswith("Hinweis:"):
-                tag = "note"
             elif line.endswith(":"):
                 tag = "section"
             else:
                 tag = "body"
             self.result.insert("end", line + "\n", tag)
+        self._append_related_table(entry)
         self.result.configure(state="disabled")
         self.related_list.delete(0, "end")
         self.related_entries = []
-        for label, group in self.dictionary.related_groups(entry):
-            self.related_list.insert("end", f"-- {label} --")
+        for char, _, group in self.dictionary.related_groups(entry):
+            self.related_list.insert("end", char)
             self.related_entries.append(None)
             for other in group:
                 translation = other.translations[0] if other.translations else ""
                 self.related_list.insert(
                     "end",
-                    f"{other.simplified} — {hsk_label(other.hsk_level)} — {translation}",
+                    f"{other.simplified}  {other.pinyin}  {translation}  {hsk_label(other.hsk_level)}",
                 )
                 self.related_entries.append(other)
+
+    def _append_related_table(self, entry: Entry) -> None:
+        groups = self.dictionary.related_groups(entry)
+        self.result.insert("end", "\nWörter mit gleichen Zeichen:\n", "section")
+        if not groups:
+            self.result.insert("end", "- Keine weiteren Wörter mit gleichen Zeichen.\n", "body")
+            return
+        self._insert_related_row(("Wort", "Pinyin", "Übersetzung", "HSK"), "table_header")
+        for char, related_index, group in groups:
+            self.result.insert("end", char + "\n", "related_group")
+            for other in group:
+                tag = f"related_{len(self.related_tags)}"
+                self.related_tags[tag] = other
+                translation = other.translations[0] if other.translations else ""
+                self._insert_related_row(
+                    (other.simplified, other.pinyin, translation, hsk_label(other.hsk_level)),
+                    tag,
+                    char,
+                    related_index,
+                )
+
+    def _insert_related_row(
+        self,
+        values: tuple[str, str, str, str],
+        tag: str,
+        related_char: str | None = None,
+        related_index: int | None = None,
+    ) -> None:
+        word = values[0]
+        for index, char in enumerate(word):
+            is_related = related_char is not None and char == related_char and (
+                related_index is None or index == related_index
+            )
+            tags = (tag, "related_bold") if is_related else (tag,)
+            if tag == "table_header":
+                tags = ("table_header",)
+            self.result.insert("end", char, tags)
+        for value in values[1:]:
+            tags = ("table_header",) if tag == "table_header" else (tag,)
+            self.result.insert("end", "\t" + value, tags)
+        self.result.insert("end", "\n", tags)
 
     def _open_text_related(self, event) -> None:
         index = self.result.index(f"@{event.x},{event.y}")
