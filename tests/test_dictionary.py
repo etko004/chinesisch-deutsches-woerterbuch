@@ -39,7 +39,7 @@ class DictionaryTests(unittest.TestCase):
         self.assertIsNone(self.dictionary.lookup("xyzzynichtvorhanden"))
 
     def test_full_hsk_database_is_loaded(self) -> None:
-        self.assertEqual(len(self.dictionary), 10900)
+        self.assertEqual(len(self.dictionary), 10901)
         for entry in self.dictionary.entries:
             self.assertIsInstance(entry.part_of_speech, tuple)
             self.assertIsInstance(entry.translations, tuple)
@@ -104,6 +104,12 @@ class DictionaryTests(unittest.TestCase):
         self.assertIsNotNone(entry)
         self.assertEqual(entry.traditional, "虎鯨")
         self.assertEqual(entry.hsk_level, "Zusatz")
+
+    def test_sea_is_present_as_additional_entry(self) -> None:
+        entry = self.dictionary.lookup("大海")
+        self.assertIsNotNone(entry)
+        self.assertEqual(entry.pinyin, "dà hǎi")
+        self.assertIn("Meer", entry.translations)
 
     def test_berlin_is_present_as_additional_entry(self) -> None:
         entry = self.dictionary.lookup("柏林")

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import sys
+import webbrowser
 from pathlib import Path
 
 try:
@@ -150,7 +151,7 @@ class DictionaryApp:
         if "clam" in style.theme_names():
             style.theme_use("clam")
         style.configure("TButton", font=self._font(11), padding=8)
-        style.configure("TEntry", font=self._font(20), padding=8)
+        style.configure("TEntry", font=self._font(28), padding=10)
         style.configure(
             "Chinese.TButton",
             font=self._font(11 + CHINESE_SIZE_BONUS, family=CHINESE_FONT),
@@ -210,7 +211,7 @@ class DictionaryApp:
         ).pack(side="left", padx=(0, 6))
         self.script_button = ttk.Button(
             mode_frame,
-            text="简 / 繁",
+            text="简",
             style="Chinese.TButton",
             command=self._toggle_script_mode,
         )
@@ -229,10 +230,10 @@ class DictionaryApp:
 
         self.suggestions = tk.Text(
             container,
-            height=5,
+            height=1,
             wrap="none",
             relief="flat",
-            bg="white",
+            bg="#dbeafe",
             fg="#1f2937",
             padx=8,
             pady=4,
@@ -244,6 +245,25 @@ class DictionaryApp:
         self.suggestions.bind("<Return>", self._open_suggestion_key)
         self._suggestions_visible = False
         self.suggestion_tags = {}
+
+        self.online_links = tk.Text(
+            container,
+            height=2,
+            wrap="word",
+            relief="flat",
+            bg="#f4f6fb",
+            fg="#1f2937",
+            padx=0,
+            pady=0,
+            font=self._font(11),
+        )
+        self.online_links.configure(state="disabled")
+        self._configure_text_fonts(self.online_links)
+        self.online_links.bind("<Button-1>", self._open_online_link)
+        self.online_links.bind("<Motion>", self._set_online_link_cursor)
+        self.online_link_urls = {}
+        self._rebuild_online_links()
+        self.online_links.pack(fill="x", pady=(0, 8))
 
         self.examples_frame = ttk.Frame(container)
         examples = self.examples_frame
@@ -257,7 +277,7 @@ class DictionaryApp:
         ).pack(side="left")
         self.example_entries = []
         self.example_buttons = []
-        for word in ("奇妙", "糟糕", "悲惨", "虎鲸"):
+        for word in ("奇妙", "糟糕", "大海", "虎鲸"):
             entry = self.dictionary.lookup(word)
             if entry is None:
                 continue
@@ -374,6 +394,7 @@ class DictionaryApp:
             self.search_entry,
             self.script_button,
             self.suggestions,
+            self.online_links,
             self.result,
             self.related_list,
         ):
@@ -523,11 +544,11 @@ class DictionaryApp:
         if len(query) < 2 and not any(_is_chinese_character(char) for char in query):
             self._hide_suggestions()
             return
-        entries = self.dictionary.search(query, limit=5)
+        entries = self.dictionary.search(query, limit=10)
         if not entries:
             self._hide_suggestions()
             return
-        self.suggestions.configure(state="normal")
+        self.suggestions.configure(height=len(entries), state="normal")
         self.suggestions.delete("1.0", "end")
         self.suggestion_tags = {}
         for index, entry in enumerate(entries):
@@ -558,8 +579,51 @@ class DictionaryApp:
                 self.search_word(self._entry_word(entry))
                 return
 
+    def _rebuild_online_links(self) -> None:
+        self.online_links.configure(state="normal")
+        self.online_links.delete("1.0", "end")
+        self.online_link_urls = {}
+        self._insert_styled_text(
+            self.online_links, "Online-Wörterbücher: ", ("body",), "body"
+        )
+        zdic_root = (
+            "https://zdic.net/hant/"
+            if self.traditional_mode
+            else "https://zdic.net/hans/"
+        )
+        links = (
+            ("leo", "LEO", "https://dict.leo.org/chinesisch-deutsch/%E5%B9%B4%E5%BA%A6"),
+            ("pons", "PONS", "https://de.pons.com/%C3%BCbersetzung/chinesisch-deutsch/%E5%B9%B4%E5%BA%A6"),
+            ("naver", "NAVER", "https://english.dict.naver.com/english-chinese-dictionary/#/search?query=%E5%B9%B4%E5%BA%A6"),
+            ("zdic", "ZDIC", zdic_root + "%E5%B9%B4%E5%BA%A6"),
+        )
+        for index, (key, label, url) in enumerate(links):
+            if index:
+                self.online_links.insert("end", "  |  ", ("font_body_latin",))
+            tag = f"online_{key}"
+            self.online_link_urls[tag] = url
+            self.online_links.tag_configure(tag, foreground="#1d4ed8")
+            self.online_links.insert("end", label, (tag, "font_body_latin"))
+        self.online_links.configure(state="disabled")
+
+    def _open_online_link(self, event) -> None:
+        index = self.online_links.index(f"@{event.x},{event.y}")
+        for tag in self.online_links.tag_names(index):
+            url = self.online_link_urls.get(tag)
+            if url:
+                webbrowser.open(url)
+                return
+
+    def _set_online_link_cursor(self, event) -> None:
+        index = self.online_links.index(f"@{event.x},{event.y}")
+        tags = self.online_links.tag_names(index)
+        cursor = "hand2" if any(tag in self.online_link_urls for tag in tags) else "xterm"
+        self.online_links.configure(cursor=cursor)
+
     def _toggle_script_mode(self) -> None:
         self.traditional_mode = not self.traditional_mode
+        self.script_button.configure(text="繁" if self.traditional_mode else "简")
+        self._rebuild_online_links()
         for button, entry in self.example_buttons:
             button.configure(text=self._entry_word(entry))
         if self.current_entry is not None:

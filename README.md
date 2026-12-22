@@ -4,12 +4,12 @@ Ein lokales Programm für chinesische Wörter mit Pinyin, Wortart, HSK-Level, de
 
 ## Funktionen
 
-- Vollständige HSK-3.0-Datenbank mit 10.898 Einträgen plus Zusatz-Einträgen für `柏林` und `虎鲸`
+- Vollständige HSK-3.0-Datenbank mit 10.898 Einträgen plus Zusatz-Einträgen für `柏林`, `虎鲸` und `大海`
 - HSK-Stufen 1–6 sowie das gemeinsame Vokabularband 7–9
 - Grafische Oberfläche und Kommandozeilenprogramm
 - Suche nach vereinfachter oder traditioneller chinesischer Schrift
 - Suche nach Pinyin mit oder ohne Tonzeichen sowie nach deutschen Suchbegriffen
-- Automatische Vorschläge unter der Suchzeile
+- Automatische, hellblaue Vorschläge unter der Suchzeile, deren Höhe sich an die Anzahl der Treffer anpasst
 - Wortart und HSK-Level in der Ausgabe
 - Chinesische Zeichen in Segoe UI und drei Punkte größer, Pinyin in Times New Roman und lateinische Texte in Garamond
 - Deutsche Übersetzungen
@@ -41,9 +41,11 @@ Alternativ:
 python -m woerterbuch.gui
 ```
 
-Die Beispielbuttons zeigen `奇妙`, `糟糕`, `悲惨` und `虎鲸`. Der linke Bereich zeigt den Wörterbucheintrag; die rechte Seite ist beim Programmstart ausgeblendet und wird nach einer Suche mit Related-Wörtern eingeblendet. Sie enthält ausschließlich die scrollbare Related-Tabelle mit den Spalten `HSK`, `Wort`, `Pinyin` und `Übersetzung`. Die Spaltenabstände sind kompakt, jede zweite Datenzeile ist hellblau und das gemeinsame Zeichen ist fett. Ein Klick auf einen Begriff in der rechten Tabelle öffnet dessen Wörterbucheintrag. Die Wortart steht ohne zusätzliches Label `Wortart:` direkt unter dem traditionellen Zeichen.
+Die Beispielbuttons zeigen `奇妙`, `糟糕`, `大海` und `虎鲸`. Der linke Bereich zeigt den Wörterbucheintrag; die rechte Seite ist beim Programmstart ausgeblendet und wird nach einer Suche mit Related-Wörtern eingeblendet. Sie enthält ausschließlich die scrollbare Related-Tabelle mit den Spalten `HSK`, `Wort`, `Pinyin` und `Übersetzung`. Die Spaltenabstände sind kompakt, jede zweite Datenzeile ist hellblau und das gemeinsame Zeichen ist fett. Ein Klick auf einen Begriff in der rechten Tabelle öffnet dessen Wörterbucheintrag. Die Wortart steht ohne zusätzliches Label `Wortart:` direkt unter dem traditionellen Zeichen.
 
-Die Suchzeile verwendet eine deutlich größere Schrift. Unter ihr erscheinen Vorschläge beim Tippen; tonloses Pinyin wie `nihao` und deutsche Begriffe wie `hallo` werden unterstützt. Oben rechts schaltet der Button `简 / 繁` die gesamte Anzeige zwischen vereinfachter und traditioneller chinesischer Schrift um. Links neben dem Titel befindet sich das hochgeladene Orca-Icon.
+Die Suchzeile verwendet eine deutlich größere Schrift. Unter ihr erscheinen hellblaue Vorschläge beim Tippen, deren Höhe sich an die Anzahl der Treffer anpasst; tonloses Pinyin wie `nihao` und deutsche Begriffe wie `hallo` werden unterstützt. Oben rechts zeigt der Button je nach Modus `简` oder `繁` an und schaltet die gesamte Anzeige um. Links neben dem Titel befindet sich das hochgeladene Orca-Icon.
+
+Die Sektion **Online-Wörterbücher** enthält klickbare Links zu LEO, PONS, NAVER und ZDIC mit dem Beispiel `年度`. ZDIC verwendet im vereinfachten Modus `/hans/` und im traditionellen Modus `/hant/`.
 
 Mit **Strg +** (auch **Strg +=** oder Plus auf dem Ziffernblock) und **Strg −** (auch Minus auf dem Ziffernblock) kann die Schrift der Oberfläche größer oder kleiner gestellt werden. Die Schriftarten bleiben dabei erhalten: Segoe UI mit drei Punkten Zusatzgröße für chinesische Zeichen, Times New Roman für Pinyin und Garamond für lateinische Texte.
 
@@ -116,7 +118,7 @@ python -m unittest discover -s tests -v
 - `woerterbuch/`: Python-Paket, Kommandozeilenprogramm und grafische Oberfläche
 - `start-woerterbuch.bat` und `create-desktop-shortcut.ps1`: Windows-Start und Desktop-Shortcut
 - `assets/orca.ico` und `assets/orca.png`: Orcas-Grafik für Desktop-Shortcut und App-Kopf
-- `data/words.json`: vollständige HSK-3.0-Wörterbuchdaten plus Zusatz-Einträge für `柏林` und `虎鲸`
+- `data/words.json`: vollständige HSK-3.0-Wörterbuchdaten plus Zusatz-Einträge für `柏林`, `虎鲸` und `大海`
 - `data/SOURCES.md`: Quellen und Qualitätshinweise
 - `data/LICENSE`: Lizenztext der kompilierten Datenbank
 - `tests/`: Tests für Datenbank, Kommandozeilenprogramm und GUI-Parameter

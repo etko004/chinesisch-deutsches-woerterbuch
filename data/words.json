@@ -287156,6 +287156,30 @@
         }
       ],
       "generated_fields": []
+    },
+    {
+      "simplified": "大海",
+      "traditional": "大海",
+      "pinyin": "dà hǎi",
+      "hsk_level": "Zusatz",
+      "part_of_speech": [
+        "N"
+      ],
+      "translations": [
+        "Meer",
+        "Ozean"
+      ],
+      "decomposition": [
+        {
+          "char": "大",
+          "meaning": "groß"
+        },
+        {
+          "char": "海",
+          "meaning": "Meer"
+        }
+      ],
+      "generated_fields": []
     }
   ]
 }
