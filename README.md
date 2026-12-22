@@ -4,7 +4,7 @@ Ein lokales Programm für chinesische Wörter mit Pinyin, Wortart, HSK-Level, de
 
 ## Funktionen
 
-- Vollständige HSK-3.0-Datenbank mit 10.898 Einträgen plus Zusatz-Einträgen für `柏林`, `虎鲸` und `大海`
+- Vollständige HSK-3.0-Datenbank mit 10.898 Einträgen plus dem Zusatz-Eintrag `虎鲸`
 - HSK-Stufen 1–6 sowie das gemeinsame Vokabularband 7–9
 - Grafische Oberfläche und Kommandozeilenprogramm
 - Suche nach vereinfachter oder traditioneller chinesischer Schrift
@@ -13,7 +13,7 @@ Ein lokales Programm für chinesische Wörter mit Pinyin, Wortart, HSK-Level, de
 - Wortart und HSK-Level in der Ausgabe
 - Chinesische Zeichen in Segoe UI und drei Punkte größer, Pinyin in Times New Roman und lateinische Texte in Garamond
 - Deutsche Übersetzungen
-- Wortzerlegung mit der Bedeutung der einzelnen Zeichen
+- Wortzerlegung mit der Bedeutung der einzelnen Zeichen; bei Ein-Zeichen-Wörtern wird diese Sektion ausgelassen
 - Rechte, klickbare Related-Tabelle mit HSK-Level, Pinyin und Übersetzung, kompakten Spalten, alternierenden hellblauen Zeilen und fett markiertem gemeinsamem Zeichen
 - Maschinell ergänzte Felder bleiben in `generated_fields` dokumentiert, werden aber nicht angezeigt
 
@@ -41,9 +41,9 @@ Alternativ:
 python -m woerterbuch.gui
 ```
 
-Die Beispielbuttons zeigen `奇妙`, `糟糕`, `大海` und `虎鲸` und sind nur auf der Startseite sichtbar. Der linke Bereich zeigt den Wörterbucheintrag; die rechte Seite ist beim Programmstart ausgeblendet und wird nach einer Suche mit Related-Wörtern eingeblendet. Sie enthält ausschließlich die scrollbare Related-Tabelle mit den Spalten `HSK`, `Wort`, `Pinyin` und `Übersetzung`. Die Spaltenabstände sind kompakt, jede zweite Datenzeile ist hellblau und das gemeinsame Zeichen ist fett. Ein Klick auf einen Begriff in der rechten Tabelle öffnet dessen Wörterbucheintrag. Die Wortart steht ohne zusätzliches Label `Wortart:` direkt unter dem traditionellen Zeichen.
+Die Beispielbuttons zeigen `奇妙`, `糟糕`, `海` und `虎鲸` und sind nur auf der Startseite sichtbar. Der linke Bereich zeigt den Wörterbucheintrag mit einer Scrollbar, sobald der Inhalt nach unten reicht; die rechte Seite ist beim Programmstart ausgeblendet und wird nach einer Suche mit Related-Wörtern eingeblendet. Sie enthält ausschließlich die scrollbare Related-Tabelle mit den Spalten `HSK`, `Wort`, `Pinyin` und `Übersetzung`. Die Spaltenabstände sind kompakt, jede zweite Datenzeile ist hellblau und das gemeinsame Zeichen ist fett. Ein Klick auf einen Begriff in der rechten Tabelle öffnet dessen Wörterbucheintrag. Die Wortart steht ohne zusätzliches Label `Wortart:` direkt unter dem traditionellen Zeichen.
 
-Die Suchzeile verwendet eine sehr große Schrift. Unter ihr erscheinen hellblaue, etwas kleiner geschriebene Vorschläge beim Tippen, deren Höhe sich an die Anzahl der Treffer anpasst; tonloses Pinyin wie `nihao` und deutsche Begriffe wie `hallo` werden unterstützt. Oben rechts zeigt der Button je nach Modus `简` oder `繁` an und schaltet die gesamte Anzeige um. Links neben dem Titel befindet sich das hochgeladene Orca-Icon.
+Die Suchzeile verwendet eine sehr große Schrift. Unter ihr erscheinen hellblaue, etwas kleiner geschriebene Vorschläge beim Tippen als überlagerndes Dropdown, dessen Höhe sich an die Anzahl der Treffer anpasst; tonloses Pinyin wie `nihao` und deutsche Begriffe wie `hallo` werden unterstützt. Oben rechts zeigt der Button je nach Modus `简` oder `繁` an und schaltet die gesamte Anzeige um. Links neben dem Titel befindet sich das hochgeladene Orca-Icon. Unten in der Mitte stehen `Made in Berlin` und der Kontakthinweis `Fehler entdeckt? Schreib mir: etko@tuta.com`.
 
 Die Sektion **Online-Wörterbücher** enthält klickbare Links zu LEO, PONS, NAVER und ZDIC. Ohne Suchbegriff enthalten die Links keine Query; nach der Eingabe wird dieser URL-kodiert verwendet. ZDIC verwendet im vereinfachten Modus `/hans/` und im traditionellen Modus `/hant/`.
 
@@ -118,7 +118,7 @@ python -m unittest discover -s tests -v
 - `woerterbuch/`: Python-Paket, Kommandozeilenprogramm und grafische Oberfläche
 - `start-woerterbuch.bat` und `create-desktop-shortcut.ps1`: Windows-Start und Desktop-Shortcut
 - `assets/orca.ico` und `assets/orca.png`: Orcas-Grafik für Desktop-Shortcut und App-Kopf
-- `data/words.json`: vollständige HSK-3.0-Wörterbuchdaten plus Zusatz-Einträge für `柏林`, `虎鲸` und `大海`
+- `data/words.json`: vollständige HSK-3.0-Wörterbuchdaten plus dem Zusatz-Eintrag `虎鲸`
 - `data/SOURCES.md`: Quellen und Qualitätshinweise
 - `data/LICENSE`: Lizenztext der kompilierten Datenbank
 - `tests/`: Tests für Datenbank, Kommandozeilenprogramm und GUI-Parameter

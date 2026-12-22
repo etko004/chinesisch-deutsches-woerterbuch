@@ -39,7 +39,7 @@ class DictionaryTests(unittest.TestCase):
         self.assertIsNone(self.dictionary.lookup("xyzzynichtvorhanden"))
 
     def test_full_hsk_database_is_loaded(self) -> None:
-        self.assertEqual(len(self.dictionary), 10901)
+        self.assertEqual(len(self.dictionary), 10899)
         for entry in self.dictionary.entries:
             self.assertIsInstance(entry.part_of_speech, tuple)
             self.assertIsInstance(entry.translations, tuple)
@@ -105,17 +105,22 @@ class DictionaryTests(unittest.TestCase):
         self.assertEqual(entry.traditional, "虎鯨")
         self.assertEqual(entry.hsk_level, "Zusatz")
 
-    def test_sea_is_present_as_additional_entry(self) -> None:
-        entry = self.dictionary.lookup("大海")
+    def test_sea_character_is_present(self) -> None:
+        entry = self.dictionary.lookup("海")
         self.assertIsNotNone(entry)
-        self.assertEqual(entry.pinyin, "dà hǎi")
-        self.assertIn("Meer", entry.translations)
+        self.assertEqual(entry.pinyin, "hǎi")
+        self.assertEqual(entry.hsk_level, "3")
+        self.assertIn("Meer, Ozean", entry.translations)
 
-    def test_berlin_is_present_as_additional_entry(self) -> None:
-        entry = self.dictionary.lookup("柏林")
+    def test_removed_additional_entries_are_not_available(self) -> None:
+        self.assertIsNone(self.dictionary.lookup("柏林"))
+        self.assertIsNone(self.dictionary.lookup("大海"))
+
+    def test_who_uses_requested_pinyin(self) -> None:
+        entry = self.dictionary.lookup("谁")
         self.assertIsNotNone(entry)
-        self.assertEqual(entry.hsk_level, "Zusatz")
-        self.assertEqual(entry.translations, ("Berlin",))
+        self.assertEqual(entry.pinyin, "shéi")
+        self.assertEqual(self.dictionary.lookup("shei").simplified, "谁")
 
     def test_empty_part_of_speech_is_allowed(self) -> None:
         entry = next(

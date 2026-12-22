@@ -4959,7 +4959,7 @@
     {
       "simplified": "谁",
       "traditional": "誰",
-      "pinyin": "shuí",
+      "pinyin": "shéi",
       "hsk_level": "1",
       "part_of_speech": [
         "Pron"
@@ -287111,29 +287111,6 @@
       ]
     },
     {
-      "simplified": "柏林",
-      "traditional": "柏林",
-      "pinyin": "Bó lín",
-      "hsk_level": "Zusatz",
-      "part_of_speech": [
-        "PN"
-      ],
-      "translations": [
-        "Berlin"
-      ],
-      "decomposition": [
-        {
-          "char": "柏",
-          "meaning": "Zypresse"
-        },
-        {
-          "char": "林",
-          "meaning": "Wald"
-        }
-      ],
-      "generated_fields": []
-    },
-    {
       "simplified": "虎鲸",
       "traditional": "虎鯨",
       "pinyin": "hǔ jīng",
@@ -287153,30 +287130,6 @@
         {
           "char": "鲸",
           "meaning": "Wal"
-        }
-      ],
-      "generated_fields": []
-    },
-    {
-      "simplified": "大海",
-      "traditional": "大海",
-      "pinyin": "dà hǎi",
-      "hsk_level": "Zusatz",
-      "part_of_speech": [
-        "N"
-      ],
-      "translations": [
-        "Meer",
-        "Ozean"
-      ],
-      "decomposition": [
-        {
-          "char": "大",
-          "meaning": "groß"
-        },
-        {
-          "char": "海",
-          "meaning": "Meer"
         }
       ],
       "generated_fields": []

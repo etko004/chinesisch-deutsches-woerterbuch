@@ -44,14 +44,15 @@ def format_entry(
         lines.extend(f"- {translation}" for translation in entry.translations)
     else:
         lines.append("- Keine deutsche Übersetzung verfügbar.")
-    lines.extend(["", "Wortzerlegung:"])
-    if entry.decomposition:
-        for part in entry.decomposition:
-            meaning = part.meaning or "Bedeutung nicht verfügbar"
-            char = _traditional_part_char(entry, part.char) if traditional_mode else part.char
-            lines.append(f"- {char}: {meaning}")
-    else:
-        lines.append("- Keine Zerlegung verfügbar.")
+    if len(entry.simplified) > 1:
+        lines.extend(["", "Wortzerlegung:"])
+        if entry.decomposition:
+            for part in entry.decomposition:
+                meaning = part.meaning or "Bedeutung nicht verfügbar"
+                char = _traditional_part_char(entry, part.char) if traditional_mode else part.char
+                lines.append(f"- {char}: {meaning}")
+        else:
+            lines.append("- Keine Zerlegung verfügbar.")
     if related_groups is not None:
         lines.extend(["", "Wörter mit gleichen Zeichen:"])
         if related_groups:

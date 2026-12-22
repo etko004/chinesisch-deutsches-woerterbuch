@@ -1,13 +1,13 @@
 # Datenquellen und Lizenzen
 
-Die Datenbank `words.json` enthält 10.898 HSK-3.0-Einträge plus drei Zusatz-Einträge für `柏林`, `虎鲸` und `大海`. Die Stufen 7–9 teilen sich in der offiziellen Liste ein gemeinsames Vokabularband.
+Die Datenbank `words.json` enthält 10.898 HSK-3.0-Einträge plus den Zusatz-Eintrag `虎鲸`. Die Stufen 7–9 teilen sich in der offiziellen Liste ein gemeinsames Vokabularband.
 
 ## Quellen
 
 - **HSK-3.0-Wortliste**: [bezlant/hsk-3-vocabulary](https://github.com/bezlant/hsk-3-vocabulary), basierend auf dem HSK-Prüfungsoutline von November 2025. Lizenz: [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
 - **HanDeDict**: [gugray/HanDeDict](https://github.com/gugray/HanDeDict) und [handedict.zydeo.net](https://handedict.zydeo.net/). Deutsche Bedeutungen, Wortartangaben und Einzelzeichenbedeutungen für die Wortzerlegung. Lizenz: [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/).
 - **Maschinelle Übersetzungen**: Google Translate. Diese Felder sind pro Eintrag in `generated_fields` gekennzeichnet.
-- **Manuell gepflegte Einträge**: acht Einträge wurden aus der ursprünglichen Projektfassung übernommen; `柏林`, `虎鲸` und `大海` wurden als zusätzliche Einträge ergänzt.
+- **Manuell gepflegte Einträge**: acht Einträge wurden aus der ursprünglichen Projektfassung übernommen; `虎鲸` wurde als zusätzlicher Eintrag ergänzt. `谁` verwendet die Pinyin-Schreibweise `shéi`.
 
 ## Lizenz der kompilierten Datenbank
 

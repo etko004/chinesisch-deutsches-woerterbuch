@@ -132,6 +132,21 @@ class DictionaryApp:
         for widget in (getattr(self, "result", None), getattr(self, "related_list", None)):
             if widget is not None:
                 widget.configure(tabs=tabs)
+        self.root.after_idle(self._update_result_scrollbar)
+
+    def _update_result_scrollbar(self) -> None:
+        if not hasattr(self, "result_scrollbar"):
+            return
+        self.result.update_idletasks()
+        first, last = self.result.yview()
+        needed = first > 0.0 or last < 1.0
+        if needed == self._result_scrollbar_visible:
+            return
+        if needed:
+            self.result_scrollbar.grid(row=0, column=1, sticky="ns", padx=(4, 0))
+        else:
+            self.result_scrollbar.grid_remove()
+        self._result_scrollbar_visible = needed
 
     def _zoom_in(self, _event) -> str:
         self._change_zoom(1)
@@ -157,6 +172,11 @@ class DictionaryApp:
             style.theme_use("clam")
         style.configure("TButton", font=self._font(11), padding=8)
         style.configure("TEntry", font=self._font(40), padding=12)
+        style.configure(
+            "Search.TEntry",
+            font=self._font(64, family=LATIN_FONT),
+            padding=12,
+        )
         style.configure(
             "Chinese.TButton",
             font=self._font(11 + CHINESE_SIZE_BONUS, family=CHINESE_FONT, zoomable=True),
@@ -229,8 +249,13 @@ class DictionaryApp:
 
         search_frame = ttk.Frame(container)
         search_frame.pack(fill="x", pady=(20, 12))
+        self.search_frame = search_frame
         self.search_var = tk.StringVar()
-        self.search_entry = ttk.Entry(search_frame, textvariable=self.search_var)
+        self.search_entry = ttk.Entry(
+            search_frame,
+            textvariable=self.search_var,
+            style="Search.TEntry",
+        )
         self.search_entry.pack(side="left", fill="x", expand=True)
         self.search_entry.bind("<Return>", lambda _: self.search())
         self.search_entry.bind("<KeyRelease>", self._on_search_key_release)
@@ -287,7 +312,7 @@ class DictionaryApp:
         ).pack(side="left")
         self.example_entries = []
         self.example_buttons = []
-        for word in ("奇妙", "糟糕", "大海", "虎鲸"):
+        for word in ("奇妙", "糟糕", "海", "虎鲸"):
             entry = self.dictionary.lookup(word)
             if entry is None:
                 continue
@@ -309,6 +334,8 @@ class DictionaryApp:
         content.rowconfigure(0, weight=1)
         left_frame = tk.Frame(content, bg="white")
         left_frame.grid(row=0, column=0, sticky="nsew")
+        left_frame.rowconfigure(0, weight=1)
+        left_frame.columnconfigure(0, weight=1)
         right_frame = tk.Frame(content, bg="#f4f6fb", width=430)
         self.right_frame = right_frame
         right_frame.grid(row=0, column=1, sticky="nsew", padx=(16, 0))
@@ -324,7 +351,18 @@ class DictionaryApp:
             pady=18,
             font=self._font(11, zoomable=True),
         )
-        self.result.pack(fill="both", expand=True)
+        self.result.grid(row=0, column=0, sticky="nsew")
+        self.result_scrollbar = tk.Scrollbar(
+            left_frame,
+            orient="vertical",
+            command=self.result.yview,
+        )
+        self.result.configure(yscrollcommand=self.result_scrollbar.set)
+        self._result_scrollbar_visible = False
+        self.result.bind(
+            "<Configure>",
+            lambda _event: self.root.after_idle(self._update_result_scrollbar),
+        )
         self.result.configure(tabs=self._zoom_tabs)
         self.result.tag_configure(
             "title", foreground="#1d4ed8", spacing3=8
@@ -392,14 +430,31 @@ class DictionaryApp:
         self.related_list.bind("<Motion>", self._set_related_list_cursor)
         self.related_list.bind("<Return>", self._open_related_key)
 
+        footer = tk.Frame(container, bg="#f4f6fb")
+        footer.pack(fill="x", pady=(12, 0))
         self.status = tk.Label(
-            container,
+            footer,
             text=f"{len(self.dictionary)} Einträge · HSK 3.0",
             font=self._font(9, zoomable=True),
             fg="#64748b",
             bg="#f4f6fb",
+            anchor="center",
         )
-        self.status.pack(fill="x", pady=(12, 0))
+        self.status.pack(fill="x")
+        tk.Label(
+            footer,
+            text="Made in Berlin",
+            font=self._font(8),
+            fg="#64748b",
+            bg="#f4f6fb",
+        ).pack(fill="x", pady=(4, 0))
+        tk.Label(
+            footer,
+            text="Fehler entdeckt? Schreib mir: etko@tuta.com",
+            font=self._font(8),
+            fg="#64748b",
+            bg="#f4f6fb",
+        ).pack(fill="x")
         for widget in (
             self.root,
             self.search_entry,
@@ -433,7 +488,7 @@ class DictionaryApp:
     def _hide_suggestions(self) -> None:
         self.suggestion_tags = {}
         if self._suggestions_visible:
-            self.suggestions.pack_forget()
+            self.suggestions.place_forget()
             self._suggestions_visible = False
 
     def _replace_result(self, text: str, tag: str) -> None:
@@ -450,6 +505,7 @@ class DictionaryApp:
         self._set_related_visible(False)
         self._set_examples_visible(False)
         self._rebuild_online_links()
+        self.root.after_idle(self._update_result_scrollbar)
 
     def _show_welcome(self) -> None:
         examples = ", ".join(self._entry_word(entry) for entry in self.example_entries)
@@ -519,6 +575,7 @@ class DictionaryApp:
         self.related_list.configure(state="disabled")
         self._set_related_visible(bool(groups))
         self._rebuild_online_links()
+        self.root.after_idle(self._update_result_scrollbar)
 
     def _insert_related_row(
         self,
@@ -584,10 +641,26 @@ class DictionaryApp:
                 self.suggestions, text, (tag,), "suggestion", pinyin_text=entry.pinyin
             )
         self.suggestions.configure(state="disabled")
+        self._suggestions_visible = True
+        self._position_suggestions()
+        self.suggestions.after_idle(self.suggestions.lift)
+
+    def _position_suggestions(self) -> None:
         if not self._suggestions_visible:
-            before = self.examples_frame if self._examples_visible else self.content_frame
-            self.suggestions.pack(fill="x", before=before, pady=(0, 8))
-            self._suggestions_visible = True
+            return
+        self.suggestions.update_idletasks()
+        x = self.search_frame.winfo_x()
+        y = self.search_frame.winfo_y() + self.search_frame.winfo_height()
+        width = self.search_frame.winfo_width()
+        height = self.suggestions.winfo_reqheight()
+        self.suggestions.place(
+            x=x,
+            y=y,
+            width=width,
+            height=height,
+            anchor="nw",
+        )
+        self.suggestions.lift()
 
     def _open_suggestion(self, event) -> None:
         index = self.suggestions.index(f"@{event.x},{event.y}")
