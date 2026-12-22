@@ -171,12 +171,6 @@ class DictionaryApp:
         if "clam" in style.theme_names():
             style.theme_use("clam")
         style.configure("TButton", font=self._font(11), padding=8)
-        style.configure("TEntry", font=self._font(64, family=LATIN_FONT), padding=12)
-        style.configure(
-            "Search.TEntry",
-            font=self._font(64, family=LATIN_FONT),
-            padding=12,
-        )
         style.configure(
             "Chinese.TButton",
             font=self._font(11 + CHINESE_SIZE_BONUS, family=CHINESE_FONT, zoomable=True),
@@ -251,10 +245,16 @@ class DictionaryApp:
         search_frame.pack(fill="x", pady=(20, 12))
         self.search_frame = search_frame
         self.search_var = tk.StringVar()
-        self.search_entry = ttk.Entry(
+        self.search_entry = tk.Entry(
             search_frame,
             textvariable=self.search_var,
-            style="Search.TEntry",
+            font=(LATIN_FONT, 64),
+            relief="flat",
+            bg="white",
+            fg="#1f2937",
+            insertbackground="#1f2937",
+            highlightthickness=1,
+            highlightbackground="#d1d5db",
         )
         self.search_entry.pack(side="left", fill="x", expand=True)
         self.search_entry.bind("<Return>", lambda _: self.search())
