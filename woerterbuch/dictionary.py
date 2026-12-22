@@ -159,10 +159,9 @@ class Dictionary:
         return self._entries
 
     def hsk_entries(
-        self, level: str, part_of_speech: str | None = None, query: str = ""
+        self, level: str, part_of_speech: str | None = None
     ) -> tuple[Entry, ...]:
         entries = []
-        normalized_query = query.strip().casefold()
         for entry in self._entries:
             if entry.hsk_level != level:
                 continue
@@ -173,18 +172,6 @@ class Dictionary:
                 part_of_speech not in entry.part_of_speech
             ):
                 continue
-            if normalized_query:
-                searchable = " ".join(
-                    (
-                        entry.simplified,
-                        entry.traditional,
-                        entry.pinyin,
-                        *entry.part_of_speech,
-                        *entry.translations,
-                    )
-                ).casefold()
-                if normalized_query not in searchable:
-                    continue
             entries.append(entry)
         return tuple(entries)
 

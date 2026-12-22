@@ -107,7 +107,6 @@ class DictionaryApp:
         self._hsk_list_level_var = None
         self._hsk_part_of_speech_var = None
         self._hsk_part_of_speech_selector = None
-        self._hsk_filter_var = None
         self._hsk_list_count_var = None
         self._hsk_list_level = "1"
         self._build_ui()
@@ -1034,28 +1033,6 @@ class DictionaryApp:
         self._hsk_part_of_speech_selector.bind(
             "<<ComboboxSelected>>", lambda _: self._update_hsk_list()
         )
-        tk.Label(
-            filters,
-            text="Filter:",
-            font=self._font(10, "bold"),
-            bg=BACKGROUND,
-        ).grid(row=1, column=0, sticky="w", pady=(8, 0))
-        filter_var = tk.StringVar()
-        self._hsk_filter_var = filter_var
-        filter_entry = tk.Entry(
-            filters,
-            textvariable=filter_var,
-            font=self._font(11),
-            relief="flat",
-            bg=SURFACE,
-            fg=TEXT_COLOR,
-            insertbackground=ACCENT,
-            highlightthickness=1,
-            highlightbackground=BORDER,
-        )
-        filter_entry.grid(row=1, column=1, columnspan=3, sticky="ew", pady=(8, 0))
-        filter_entry.bind("<KeyRelease>", lambda _: self._update_hsk_list())
-
         self._hsk_list_count_var = tk.StringVar()
         tk.Label(
             container,
@@ -1121,7 +1098,6 @@ class DictionaryApp:
         self._hsk_list_level_var = None
         self._hsk_part_of_speech_var = None
         self._hsk_part_of_speech_selector = None
-        self._hsk_filter_var = None
         self._hsk_list_count_var = None
 
     def _change_hsk_level(self) -> None:
@@ -1154,15 +1130,12 @@ class DictionaryApp:
             self._hsk_list_tree is None
             or self._hsk_list_level_var is None
             or self._hsk_part_of_speech_var is None
-            or self._hsk_filter_var is None
         ):
             return
         level = self._hsk_list_level_var.get()
         part_filter = self._hsk_part_of_speech_var.get()
         self._hsk_list_level = level
-        entries = self.dictionary.hsk_entries(
-            level, part_filter, self._hsk_filter_var.get()
-        )
+        entries = self.dictionary.hsk_entries(level, part_filter)
         self._hsk_list_entries = entries
         children = self._hsk_list_tree.get_children()
         if children:
