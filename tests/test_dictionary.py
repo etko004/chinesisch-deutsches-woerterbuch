@@ -56,6 +56,16 @@ class DictionaryTests(unittest.TestCase):
             total += len(entries)
         self.assertEqual(total, 10898)
 
+    def test_hsk_entries_filter_by_part_of_speech_and_text(self) -> None:
+        nouns = self.dictionary.hsk_entries("1", "N")
+        self.assertTrue(nouns)
+        self.assertTrue(all("N" in entry.part_of_speech for entry in nouns))
+        greetings = self.dictionary.hsk_entries("1", query="Hallo")
+        self.assertIn("你好", {entry.simplified for entry in greetings})
+        self.assertEqual(self.dictionary.hsk_entries("1", query="xyzzy"), ())
+        without_part = self.dictionary.hsk_entries("1", "Ohne Angabe")
+        self.assertTrue(all(not entry.part_of_speech for entry in without_part))
+
     def test_handedict_translations_are_complete(self) -> None:
         expected = {
             "爱": {"lieben", "leicht", "Ai"},

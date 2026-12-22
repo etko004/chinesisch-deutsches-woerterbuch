@@ -17,7 +17,8 @@ from .dictionary import DEFAULT_DATA_PATH, Dictionary, Entry
 
 
 LATIN_FONT = "Garamond"
-TITLE_FONT = "Courier New"
+TITLE_FONT = "Special Elite"
+TITLE_FONT_PATH = Path(__file__).resolve().parent.parent / "assets" / "SpecialElite-Regular.ttf"
 PINYIN_FONT = "Times New Roman"
 CHINESE_FONT = "Microsoft YaHei"
 CHINESE_SIZE_BONUS = 3
@@ -67,6 +68,21 @@ def _is_chinese_character(char: str) -> bool:
     )
 
 
+def _register_font(path: Path) -> bool:
+    if sys.platform != "win32" or not path.is_file():
+        return False
+    import ctypes
+
+    try:
+        gdi32 = ctypes.WinDLL("gdi32", use_last_error=True)
+        add_font = gdi32.AddFontResourceExW
+        add_font.argtypes = [ctypes.c_wchar_p, ctypes.c_ulong, ctypes.c_void_p]
+        add_font.restype = ctypes.c_int
+        return bool(add_font(str(path), 0x10, None))
+    except (OSError, AttributeError):
+        return False
+
+
 class DictionaryApp:
     def __init__(self, root: tk.Tk) -> None:
         self.root = root
@@ -74,6 +90,9 @@ class DictionaryApp:
         self.root.geometry("1160x740")
         self.root.minsize(860, 540)
         self.root.configure(bg=BACKGROUND)
+        self.title_font_family = TITLE_FONT
+        if sys.platform == "win32" and not _register_font(TITLE_FONT_PATH):
+            self.title_font_family = LATIN_FONT
         self.dictionary = Dictionary.from_file(DEFAULT_DATA_PATH)
         self.traditional_mode = False
         self.current_entry: Entry | None = None
@@ -83,8 +102,13 @@ class DictionaryApp:
         self._zoom_fonts: list[tuple[tkfont.Font, int]] = []
         self._zoom_tabs = (70, 150, 250)
         self._hsk_list_window = None
-        self._hsk_list_box = None
+        self._hsk_list_tree = None
+        self._hsk_list_entries = []
         self._hsk_list_level_var = None
+        self._hsk_part_of_speech_var = None
+        self._hsk_part_of_speech_selector = None
+        self._hsk_filter_var = None
+        self._hsk_list_count_var = None
         self._hsk_list_level = "1"
         self._build_ui()
 
@@ -319,7 +343,7 @@ class DictionaryApp:
         tk.Label(
             title_row,
             text="Chinesisch-deutsches Wörterbuch",
-            font=self._font(24, "bold", family=TITLE_FONT),
+            font=self._font(24, "bold", family=self.title_font_family),
             fg=ACCENT_DARK,
             bg=BACKGROUND,
         ).pack(side="left")
@@ -374,12 +398,22 @@ class DictionaryApp:
         self.search_entry.pack(side="left", fill="x", expand=True)
         self.search_entry.bind("<Return>", lambda _: self.search())
         self.search_entry.bind("<KeyRelease>", self._on_search_key_release)
-        ttk.Button(
+        self.search_icon = tk.Canvas(
             search_frame,
-            text="🔍",
-            style="Accent.TButton",
-            command=self.search,
-        ).pack(side="left", padx=(10, 0))
+            width=28,
+            height=28,
+            highlightthickness=0,
+            bg=SURFACE,
+            cursor="hand2",
+            takefocus=1,
+        )
+        self.search_icon.create_oval(4, 3, 19, 18, outline=MUTED_COLOR, width=2)
+        self.search_icon.create_line(
+            17, 16, 25, 24, fill=MUTED_COLOR, width=2, capstyle="round"
+        )
+        self.search_icon.pack(side="left", padx=(10, 0))
+        self.search_icon.bind("<Button-1>", lambda _: self.search())
+        self.search_icon.bind("<Return>", lambda _: self.search())
 
         self.suggestions = tk.Text(
             container,
@@ -952,69 +986,215 @@ class DictionaryApp:
         window = tk.Toplevel(self.root)
         self._hsk_list_window = window
         window.title("HSK-Vokabellisten")
-        window.geometry("850x520")
-        window.minsize(520, 360)
+        window.geometry("980x600")
+        window.minsize(650, 400)
         window.configure(bg=BACKGROUND)
         window.protocol("WM_DELETE_WINDOW", self._close_hsk_lists)
         container = tk.Frame(window, bg=BACKGROUND, padx=16, pady=16)
         container.pack(fill="both", expand=True)
+
+        filters = tk.Frame(container, bg=BACKGROUND)
+        filters.pack(fill="x", pady=(0, 12))
+        filters.columnconfigure(1, weight=1)
+        filters.columnconfigure(3, weight=1)
         tk.Label(
-            container,
+            filters,
             text="HSK-Stufe:",
-            font=self._font(11, "bold"),
+            font=self._font(10, "bold"),
             bg=BACKGROUND,
-        ).pack(anchor="w")
+        ).grid(row=0, column=0, sticky="w")
         level_var = tk.StringVar()
         level_var.set(self._hsk_list_level)
         self._hsk_list_level_var = level_var
-        selector = ttk.Combobox(
-            container,
+        level_selector = ttk.Combobox(
+            filters,
             textvariable=level_var,
             values=HSK_LEVELS,
             state="readonly",
+            width=10,
         )
-        selector.pack(fill="x", pady=(4, 12))
-        selector.bind("<<ComboboxSelected>>", lambda _: self._update_hsk_list())
-        list_frame = tk.Frame(container, bg=BACKGROUND)
-        list_frame.pack(fill="both", expand=True)
-        self._hsk_list_box = tk.Listbox(
-            list_frame,
-            exportselection=False,
-            font=self._font(12, family=CHINESE_FONT),
+        level_selector.grid(row=0, column=1, sticky="ew", padx=(4, 16))
+        level_selector.bind("<<ComboboxSelected>>", lambda _: self._change_hsk_level())
+        tk.Label(
+            filters,
+            text="Wortart:",
+            font=self._font(10, "bold"),
+            bg=BACKGROUND,
+        ).grid(row=0, column=2, sticky="w")
+        part_var = tk.StringVar()
+        part_var.set("Alle")
+        self._hsk_part_of_speech_var = part_var
+        self._hsk_part_of_speech_selector = ttk.Combobox(
+            filters,
+            textvariable=part_var,
+            state="readonly",
+            width=18,
+        )
+        self._hsk_part_of_speech_selector.grid(row=0, column=3, sticky="ew", padx=(4, 0))
+        self._hsk_part_of_speech_selector.bind(
+            "<<ComboboxSelected>>", lambda _: self._update_hsk_list()
+        )
+        tk.Label(
+            filters,
+            text="Filter:",
+            font=self._font(10, "bold"),
+            bg=BACKGROUND,
+        ).grid(row=1, column=0, sticky="w", pady=(8, 0))
+        filter_var = tk.StringVar()
+        self._hsk_filter_var = filter_var
+        filter_entry = tk.Entry(
+            filters,
+            textvariable=filter_var,
+            font=self._font(11),
+            relief="flat",
             bg=SURFACE,
             fg=TEXT_COLOR,
-            selectbackground=ACCENT_SOFT,
-            selectforeground=TEXT_COLOR,
-            activestyle="none",
+            insertbackground=ACCENT,
+            highlightthickness=1,
+            highlightbackground=BORDER,
         )
-        scrollbar = ttk.Scrollbar(
-            list_frame, orient="vertical", command=self._hsk_list_box.yview
+        filter_entry.grid(row=1, column=1, columnspan=3, sticky="ew", pady=(8, 0))
+        filter_entry.bind("<KeyRelease>", lambda _: self._update_hsk_list())
+
+        self._hsk_list_count_var = tk.StringVar()
+        tk.Label(
+            container,
+            textvariable=self._hsk_list_count_var,
+            font=self._font(10),
+            fg=MUTED_COLOR,
+            bg=BACKGROUND,
+        ).pack(side="bottom", anchor="e", pady=(8, 0))
+        list_frame = tk.Frame(container, bg=BACKGROUND)
+        list_frame.pack(fill="both", expand=True)
+        list_frame.rowconfigure(0, weight=1)
+        list_frame.columnconfigure(0, weight=1)
+        style = ttk.Style(window)
+        style.configure(
+            "HskList.Treeview",
+            font=self._font(11, family=CHINESE_FONT),
+            rowheight=26,
+            background=SURFACE,
+            fieldbackground=SURFACE,
+            foreground=TEXT_COLOR,
         )
-        self._hsk_list_box.configure(yscrollcommand=scrollbar.set)
-        self._hsk_list_box.pack(side="left", fill="both", expand=True)
-        scrollbar.pack(side="right", fill="y")
+        style.configure(
+            "HskList.Treeview.Heading",
+            font=self._font(11, "bold"),
+            background=ACCENT_SOFT,
+            foreground=ACCENT_DARK,
+        )
+        tree = ttk.Treeview(
+            list_frame,
+            columns=("word", "pinyin", "part_of_speech", "translation"),
+            show="headings",
+            selectmode="browse",
+            style="HskList.Treeview",
+        )
+        self._hsk_list_tree = tree
+        for column, heading, width in (
+            ("word", "Wort", 150),
+            ("pinyin", "Pinyin", 180),
+            ("part_of_speech", "Wortart", 130),
+            ("translation", "Übersetzung", 400),
+        ):
+            tree.heading(column, text=heading)
+            tree.column(column, width=width, anchor="w", stretch=True)
+        tree.tag_configure("evenrow", background=SOFT_SURFACE)
+        tree.tag_configure("oddrow", background=SURFACE)
+        vertical = ttk.Scrollbar(list_frame, orient="vertical", command=tree.yview)
+        horizontal = ttk.Scrollbar(list_frame, orient="horizontal", command=tree.xview)
+        tree.configure(yscrollcommand=vertical.set, xscrollcommand=horizontal.set)
+        tree.grid(row=0, column=0, sticky="nsew")
+        vertical.grid(row=0, column=1, sticky="ns")
+        horizontal.grid(row=1, column=0, sticky="ew")
+        tree.bind("<Double-1>", self._open_hsk_list_entry)
+        tree.bind("<Return>", self._open_hsk_list_entry)
+        self._update_hsk_part_of_speech_choices()
         self._update_hsk_list()
 
     def _close_hsk_lists(self) -> None:
         if self._hsk_list_window is not None:
             self._hsk_list_window.destroy()
         self._hsk_list_window = None
-        self._hsk_list_box = None
+        self._hsk_list_tree = None
+        self._hsk_list_entries = []
         self._hsk_list_level_var = None
+        self._hsk_part_of_speech_var = None
+        self._hsk_part_of_speech_selector = None
+        self._hsk_filter_var = None
+        self._hsk_list_count_var = None
+
+    def _change_hsk_level(self) -> None:
+        if self._hsk_list_level_var is None or self._hsk_part_of_speech_var is None:
+            return
+        self._hsk_list_level = self._hsk_list_level_var.get()
+        self._hsk_part_of_speech_var.set("Alle")
+        self._update_hsk_part_of_speech_choices()
+        self._update_hsk_list()
+
+    def _update_hsk_part_of_speech_choices(self) -> None:
+        if (
+            self._hsk_part_of_speech_selector is None
+            or self._hsk_list_level_var is None
+            or self._hsk_part_of_speech_var is None
+        ):
+            return
+        entries = self.dictionary.hsk_entries(self._hsk_list_level_var.get())
+        parts = sorted({part for entry in entries for part in entry.part_of_speech})
+        values = ["Alle"]
+        if any(not entry.part_of_speech for entry in entries):
+            values.append("Ohne Angabe")
+        values.extend(parts)
+        self._hsk_part_of_speech_selector.configure(values=values)
+        if self._hsk_part_of_speech_var.get() not in values:
+            self._hsk_part_of_speech_var.set("Alle")
 
     def _update_hsk_list(self) -> None:
-        if self._hsk_list_box is None or self._hsk_list_level_var is None:
+        if (
+            self._hsk_list_tree is None
+            or self._hsk_list_level_var is None
+            or self._hsk_part_of_speech_var is None
+            or self._hsk_filter_var is None
+        ):
             return
         level = self._hsk_list_level_var.get()
+        part_filter = self._hsk_part_of_speech_var.get()
         self._hsk_list_level = level
-        entries = self.dictionary.hsk_entries(level)
-        self._hsk_list_box.delete(0, "end")
-        for entry in entries:
-            translation = entry.translations[0] if entry.translations else ""
-            self._hsk_list_box.insert(
-                "end",
-                f"{self._entry_word(entry)}  {entry.pinyin}  — {translation}",
+        entries = self.dictionary.hsk_entries(
+            level, part_filter, self._hsk_filter_var.get()
+        )
+        self._hsk_list_entries = entries
+        children = self._hsk_list_tree.get_children()
+        if children:
+            self._hsk_list_tree.delete(*children)
+        for index, entry in enumerate(entries):
+            values = (
+                self._entry_word(entry),
+                entry.pinyin,
+                ", ".join(entry.part_of_speech) or "—",
+                entry.translations[0] if entry.translations else "",
             )
+            self._hsk_list_tree.insert(
+                "",
+                "end",
+                values=values,
+                tags=("evenrow",) if index % 2 else ("oddrow",),
+            )
+        if self._hsk_list_count_var is not None:
+            self._hsk_list_count_var.set(f"{len(entries)} Einträge")
+
+    def _open_hsk_list_entry(self, _event=None) -> None:
+        if self._hsk_list_tree is None:
+            return
+        selection = self._hsk_list_tree.selection()
+        if not selection:
+            return
+        index = self._hsk_list_tree.index(selection[0])
+        if not 0 <= index < len(self._hsk_list_entries):
+            return
+        entry = self._hsk_list_entries[index]
+        self._close_hsk_lists()
+        self.search_word(entry.simplified)
 
     def _toggle_script_mode(self) -> None:
         self.traditional_mode = not self.traditional_mode
