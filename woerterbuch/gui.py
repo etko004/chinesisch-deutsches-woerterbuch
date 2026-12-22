@@ -34,6 +34,7 @@ BORDER = "#dfe5ea"
 SUGGESTION_BG = "#e8f1f8"
 RELATED_EVEN = "#f0f6fa"
 ERROR = "#b42318"
+CONTACT_EMAIL = "etko@tuta.com"
 
 TEXT_FAMILIES = {
     "latin": LATIN_FONT,
@@ -95,8 +96,28 @@ class DictionaryApp:
             self._zoom_fonts.append((font, size))
         return font
 
-    def _configure_text_fonts(self, widget: tk.Text) -> None:
-        for tag, font in self._text_font_tags.values():
+    def _configure_text_fonts(
+        self,
+        widget: tk.Text,
+        *,
+        size_bonus: int = 0,
+        unchanged_styles: set[str] | None = None,
+    ) -> None:
+        unchanged_styles = unchanged_styles or set()
+        for (style_name, family_name), (tag, font) in self._text_font_tags.items():
+            if size_bonus and style_name not in unchanged_styles:
+                size, weight, slant = TEXT_STYLE_SPECS[style_name]
+                family = TEXT_FAMILIES[family_name]
+                font_size = size + size_bonus
+                if family_name == "chinese":
+                    font_size += CHINESE_SIZE_BONUS
+                font = self._font(
+                    font_size,
+                    weight,
+                    slant,
+                    family=family,
+                    zoomable=True,
+                )
             widget.tag_configure(tag, font=font)
 
     def _insert_styled_text(
@@ -470,7 +491,7 @@ class DictionaryApp:
             selectbackground=ACCENT_SOFT,
             selectforeground=TEXT_COLOR,
             highlightthickness=0,
-            font=self._font(11, zoomable=True),
+            font=self._font(12, zoomable=True),
         )
         self.result.grid(row=0, column=0, sticky="nsew")
         self.result_scrollbar = tk.Scrollbar(
@@ -512,7 +533,11 @@ class DictionaryApp:
         self.result.tag_configure(
             "error", foreground=ERROR, spacing1=20
         )
-        self._configure_text_fonts(self.result)
+        self._configure_text_fonts(
+            self.result,
+            size_bonus=1,
+            unchanged_styles={"title"},
+        )
 
         self.related_label = tk.Label(
             right_frame,
@@ -586,13 +611,33 @@ class DictionaryApp:
             fg=MUTED_COLOR,
             bg=BACKGROUND,
         ).pack(fill="x", pady=(4, 0))
-        tk.Label(
+        self.contact = tk.Text(
             footer,
-            text="Fehler entdeckt? Schreib mir: etko@tuta.com",
-            font=self._font(8),
-            fg=ACCENT,
+            height=1,
+            wrap="none",
+            relief="flat",
             bg=BACKGROUND,
-        ).pack(fill="x")
+            fg=MUTED_COLOR,
+            padx=0,
+            pady=0,
+            highlightthickness=0,
+            takefocus=0,
+            font=self._font(8),
+        )
+        self.contact.tag_configure("contact", justify="center")
+        self.contact.tag_configure(
+            "contact_link", foreground=ACCENT, underline=True
+        )
+        self.contact.insert(
+            "end", "Fehler entdeckt? Schreib mir: ", ("contact",)
+        )
+        self.contact.insert(
+            "end", CONTACT_EMAIL, ("contact", "contact_link")
+        )
+        self.contact.configure(state="disabled")
+        self.contact.pack(fill="x")
+        self.contact.bind("<Button-1>", self._open_contact_link)
+        self.contact.bind("<Motion>", self._set_contact_cursor)
         for widget in (
             self.root,
             self.search_entry,
@@ -879,6 +924,20 @@ class DictionaryApp:
         tags = self.online_links.tag_names(index)
         cursor = "hand2" if any(tag in self.online_link_urls for tag in tags) else "xterm"
         self.online_links.configure(cursor=cursor)
+
+    def _open_contact_link(self, event) -> None:
+        index = self.contact.index(f"@{event.x},{event.y}")
+        if "contact_link" in self.contact.tag_names(index):
+            webbrowser.open(f"mailto:{CONTACT_EMAIL}")
+
+    def _set_contact_cursor(self, event) -> None:
+        index = self.contact.index(f"@{event.x},{event.y}")
+        cursor = (
+            "hand2"
+            if "contact_link" in self.contact.tag_names(index)
+            else "xterm"
+        )
+        self.contact.configure(cursor=cursor)
 
     def _toggle_script_mode(self) -> None:
         self.traditional_mode = not self.traditional_mode
