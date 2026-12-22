@@ -9,7 +9,7 @@ Ein lokales Programm für chinesische Wörter mit Pinyin, Wortart, HSK-Level, de
 - Grafische Oberfläche und Kommandozeilenprogramm
 - Ruhige, hochwertige Oberfläche mit weißen Karten, dezentem Türkis-Akzent und klarer Typografie
 - Suche nach vereinfachter oder traditioneller chinesischer Schrift
-- Suche nach Pinyin mit oder ohne Tonzeichen sowie nach deutschen Suchbegriffen
+- Suche nach Pinyin mit oder ohne Tonzeichen
 - Automatische, hellblaue Vorschläge unter der Suchzeile, deren Höhe sich an die Anzahl der Treffer anpasst
 - Wortart und HSK-Level in der Ausgabe
 - Chinesische Zeichen in Segoe UI und drei Punkte größer, Pinyin in Times New Roman und lateinische Texte in Garamond
@@ -44,9 +44,9 @@ python -m woerterbuch.gui
 
 Die Beispielbuttons zeigen `奇妙`, `糟糕`, `海` und `虎鲸` und sind nur auf der Startseite sichtbar. Der linke Bereich zeigt den Wörterbucheintrag mit einer Scrollbar, sobald der Inhalt nach unten reicht; die rechte Seite ist beim Programmstart ausgeblendet und wird nach einer Suche mit Related-Wörtern eingeblendet. Sie enthält ausschließlich die scrollbare Related-Tabelle mit den Spalten `HSK`, `Wort`, `Pinyin` und `Übersetzung`. Die Spaltenabstände sind kompakt, jede zweite Datenzeile ist hellblau und das gemeinsame Zeichen ist fett. Ein Klick auf einen Begriff in der rechten Tabelle öffnet dessen Wörterbucheintrag. Beide Schriftmodi verwenden dieselbe Related-Vokabelmenge. Die Wortart steht ohne zusätzliches Label `Wortart:` direkt unter dem traditionellen Zeichen. Die linke Überschrift verwendet 23 pt, der übrige linke Text 14 pt. Die E-Mail-Adresse im Footer ist ein anklickbarer `mailto:`-Link.
 
-Die Suchzeile verwendet eine deutlich größere Schrift in einer weißen Suchkarte. Unter ihr erscheinen hellblaue, etwas kleiner geschriebene Vorschläge beim Tippen als überlagerndes Dropdown, dessen Höhe sich an die Anzahl der Treffer anpasst; tonloses Pinyin wie `nihao` und deutsche Begriffe wie `hallo` werden unterstützt. Oben rechts zeigt der Button je nach Modus `简` oder `繁` an und schaltet die gesamte Anzeige um. Links neben dem Titel befindet sich das hochgeladene Orca-Icon in einer dezent gefärbten Kachel. Unten in der Mitte stehen `Made in Berlin` und der Kontakthinweis `Fehler entdeckt? Schreib mir: etko@tuta.com`.
+Die Suchzeile verwendet eine deutlich größere Schrift in einer weißen Suchkarte. Unter ihr erscheinen hellblaue, etwas kleiner geschriebene Vorschläge beim Tippen als überlagerndes Dropdown, dessen Höhe sich an die Anzahl der Treffer anpasst; chinesische Schrift und tonloses Pinyin wie `nihao` werden unterstützt. Oben rechts zeigt der Button je nach Modus `简` oder `繁` an und schaltet die gesamte Anzeige um. Links neben dem Titel befindet sich das hochgeladene Orca-Icon in einer dezent gefärbten Kachel. Unten in der Mitte stehen `Made in Berlin` und der Kontakthinweis `Fehler entdeckt? Schreib mir: etko@tuta.com`.
 
-Die Sektion **Online-Wörterbücher** enthält klickbare Links zu LEO, PONS, NAVER und ZDIC. Ohne Suchbegriff enthalten die Links keine Query; nach der Eingabe wird dieser URL-kodiert verwendet. ZDIC verwendet im vereinfachten Modus `/hans/` und im traditionellen Modus `/hant/`.
+Die Sektion **Online-Wörterbücher** enthält klickbare Links zu LEO, PONS, NAVER und ZDIC. LEO und PONS verwenden ohne Suchbegriff keine Query und nach der Eingabe den URL-kodierten Suchbegriff. NAVER führt dauerhaft zu `https://english.dict.naver.com/english-chinese-dictionary/#/main`, ZDIC dauerhaft zu `https://zdic.net`.
 
 Mit **Strg +** (auch **Strg +=** oder Plus auf dem Ziffernblock) und **Strg −** (auch Minus auf dem Ziffernblock) wird nur die Schrift der Bereiche unter der Suchzeile größer oder kleiner. Kopfzeile und Suchzeile bleiben unverändert. Die Schriftarten bleiben dabei erhalten: Segoe UI mit drei Punkten Zusatzgröße für chinesische Zeichen, Times New Roman für Pinyin und Garamond für lateinische Texte.
 
@@ -80,11 +80,10 @@ python -m woerterbuch "謝謝"
 python -m woerterbuch "Nǐ Hǎo"
 ```
 
-Tonloses Pinyin und deutsche Suchbegriffe funktionieren ebenfalls:
+Tonloses Pinyin funktioniert ebenfalls:
 
 ```bash
 python -m woerterbuch "nihao"
-python -m woerterbuch "hallo"
 ```
 
 Eine andere Wörterbuchdatei kann optional angegeben werden:

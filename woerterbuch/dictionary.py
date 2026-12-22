@@ -22,16 +22,6 @@ def _normalize_pinyin(value: str) -> str:
     return "".join(normalized)
 
 
-def _normalize_text(value: str) -> str:
-    value = value.casefold().replace("ß", "ss")
-    decomposed = unicodedata.normalize("NFD", value)
-    return "".join(
-        char
-        for char in decomposed
-        if char.isalnum() and not unicodedata.combining(char)
-    )
-
-
 @dataclass(frozen=True)
 class DecompositionPart:
     char: str
@@ -134,14 +124,12 @@ class Dictionary:
             )
             pinyin_forms = {form for form in pinyin_forms if form}
             pinyin_forms.update(form.replace("v", "u") for form in tuple(pinyin_forms))
-            translations = tuple(_normalize_text(item) for item in entry.translations)
             self._search_records.append(
                 (
                     entry,
                     entry.simplified.casefold(),
                     entry.traditional.casefold(),
                     pinyin_forms,
-                    translations,
                 )
             )
 
@@ -175,10 +163,9 @@ class Dictionary:
         if not query or limit <= 0:
             return ()
         pinyin_query = _normalize_pinyin(query)
-        text_query = _normalize_text(query)
         folded_query = query.casefold()
         scored = []
-        for entry, simplified, traditional, pinyin_forms, translations in self._search_records:
+        for entry, simplified, traditional, pinyin_forms in self._search_records:
             scores = []
             if folded_query in (simplified, traditional):
                 scores.append(0)
@@ -189,14 +176,6 @@ class Dictionary:
                     scores.append(1)
                 elif any(form.startswith(pinyin_query) for form in pinyin_forms):
                     scores.append(3)
-            if text_query:
-                for translation in translations:
-                    if translation == text_query:
-                        scores.append(1)
-                    elif translation.startswith(text_query):
-                        scores.append(3)
-                    elif text_query in translation:
-                        scores.append(4)
             if scores:
                 scored.append((min(scores), self._level_key(entry), entry.simplified, entry))
         scored.sort(key=lambda item: item[:3])

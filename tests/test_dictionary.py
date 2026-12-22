@@ -149,12 +149,13 @@ class DictionaryTests(unittest.TestCase):
             }
             self.assertEqual(traditional, grouped, word)
 
-    def test_tone_free_pinyin_and_german_search(self) -> None:
+    def test_tone_free_pinyin_search_without_german_terms(self) -> None:
         self.assertEqual(self.dictionary.lookup("nihao").simplified, "你好")
         self.assertEqual(self.dictionary.lookup("ni hao").simplified, "你好")
-        self.assertEqual(self.dictionary.lookup("hallo").simplified, "你好")
+        self.assertIsNone(self.dictionary.lookup("hallo"))
         self.assertEqual(self.dictionary.lookup("nv").simplified, "女")
-        self.assertEqual(self.dictionary.lookup("Killerwal").simplified, "虎鲸")
+        self.assertIsNone(self.dictionary.lookup("Killerwal"))
+        self.assertEqual(self.dictionary.search("Wasser"), ())
 
     def test_tiger_whale_is_present_as_additional_entry(self) -> None:
         entry = self.dictionary.lookup("虎鲸")

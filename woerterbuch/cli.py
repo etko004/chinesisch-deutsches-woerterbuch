@@ -73,7 +73,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="woerterbuch",
         description=(
-            "Suche chinesische Wörter mit Pinyin, Wortart, deutscher Bedeutung und Wortzerlegung."
+            "Suche chinesische Wörter mit Pinyin, Wortart, Übersetzungen und Wortzerlegung."
         ),
     )
     parser.add_argument(

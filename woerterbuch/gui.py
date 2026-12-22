@@ -886,19 +886,13 @@ class DictionaryApp:
         if encoded_query:
             leo_url += "/" + encoded_query
             pons_url += "/" + encoded_query
-        naver_url = "https://english.dict.naver.com/english-chinese-dictionary/#/search"
-        if encoded_query:
-            naver_url += "?query=" + encoded_query
-        zdic_root = (
-            "https://zdic.net/hant/"
-            if self.traditional_mode
-            else "https://zdic.net/hans/"
-        )
+        naver_url = "https://english.dict.naver.com/english-chinese-dictionary/#/main"
+        zdic_root = "https://zdic.net"
         links = (
             ("leo", "LEO", leo_url),
             ("pons", "PONS", pons_url),
             ("naver", "NAVER", naver_url),
-            ("zdic", "ZDIC", zdic_root + encoded_query),
+            ("zdic", "ZDIC", zdic_root),
         )
         for index, (key, label, url) in enumerate(links):
             if index:
