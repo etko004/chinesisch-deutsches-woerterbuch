@@ -100,24 +100,29 @@ class DictionaryApp:
         self,
         widget: tk.Text,
         *,
-        size_bonus: int = 0,
-        unchanged_styles: set[str] | None = None,
+        text_size: int | None = None,
+        heading_size: int | None = None,
     ) -> None:
-        unchanged_styles = unchanged_styles or set()
         for (style_name, family_name), (tag, font) in self._text_font_tags.items():
-            if size_bonus and style_name not in unchanged_styles:
-                size, weight, slant = TEXT_STYLE_SPECS[style_name]
-                family = TEXT_FAMILIES[family_name]
-                font_size = size + size_bonus
+            if text_size is None and heading_size is None:
+                widget.tag_configure(tag, font=font)
+                continue
+            size, weight, slant = TEXT_STYLE_SPECS[style_name]
+            if style_name == "title" and heading_size is not None:
+                font_size = heading_size
+            elif style_name != "title" and text_size is not None:
+                font_size = text_size
+            else:
+                font_size = size
                 if family_name == "chinese":
                     font_size += CHINESE_SIZE_BONUS
-                font = self._font(
-                    font_size,
-                    weight,
-                    slant,
-                    family=family,
-                    zoomable=True,
-                )
+            font = self._font(
+                font_size,
+                weight,
+                slant,
+                family=TEXT_FAMILIES[family_name],
+                zoomable=True,
+            )
             widget.tag_configure(tag, font=font)
 
     def _insert_styled_text(
@@ -491,7 +496,7 @@ class DictionaryApp:
             selectbackground=ACCENT_SOFT,
             selectforeground=TEXT_COLOR,
             highlightthickness=0,
-            font=self._font(12, zoomable=True),
+            font=self._font(17, zoomable=True),
         )
         self.result.grid(row=0, column=0, sticky="nsew")
         self.result_scrollbar = tk.Scrollbar(
@@ -535,8 +540,8 @@ class DictionaryApp:
         )
         self._configure_text_fonts(
             self.result,
-            size_bonus=1,
-            unchanged_styles={"title"},
+            text_size=17,
+            heading_size=23,
         )
 
         self.related_label = tk.Label(
