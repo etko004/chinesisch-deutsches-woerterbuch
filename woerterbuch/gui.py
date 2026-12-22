@@ -3,6 +3,7 @@ from __future__ import annotations
 import sys
 import webbrowser
 from pathlib import Path
+from urllib.parse import quote
 
 try:
     import tkinter as tk
@@ -26,6 +27,7 @@ TEXT_FAMILIES = {
 }
 TEXT_STYLE_SPECS = {
     "body": (11, "normal", "roman"),
+    "suggestion": (10, "normal", "roman"),
     "title": (18, "bold", "roman"),
     "subtitle": (11, "normal", "roman"),
     "section": (12, "bold", "roman"),
@@ -57,6 +59,7 @@ class DictionaryApp:
         self.dictionary = Dictionary.from_file(DEFAULT_DATA_PATH)
         self.traditional_mode = False
         self.current_entry: Entry | None = None
+        self._examples_visible = True
         self._zoom_step = 0
         self._zoom_fonts: list[tuple[tkfont.Font, int]] = []
         self._zoom_tabs = (70, 150, 250)
@@ -68,9 +71,11 @@ class DictionaryApp:
         weight: str = "normal",
         slant: str = "roman",
         family: str = LATIN_FONT,
+        zoomable: bool = False,
     ) -> tkfont.Font:
         font = tkfont.Font(family=family, size=size, weight=weight, slant=slant)
-        self._zoom_fonts.append((font, size))
+        if zoomable:
+            self._zoom_fonts.append((font, size))
         return font
 
     def _configure_text_fonts(self, widget: tk.Text) -> None:
@@ -145,15 +150,20 @@ class DictionaryApp:
             for family_name, family in TEXT_FAMILIES.items():
                 tag = f"font_{style_name}_{family_name}"
                 font_size = size + CHINESE_SIZE_BONUS if family_name == "chinese" else size
-                font = self._font(font_size, weight, slant, family=family)
+                font = self._font(font_size, weight, slant, family=family, zoomable=True)
                 self._text_font_tags[(style_name, family_name)] = (tag, font)
         style = ttk.Style(self.root)
         if "clam" in style.theme_names():
             style.theme_use("clam")
         style.configure("TButton", font=self._font(11), padding=8)
-        style.configure("TEntry", font=self._font(28), padding=10)
+        style.configure("TEntry", font=self._font(40), padding=12)
         style.configure(
             "Chinese.TButton",
+            font=self._font(11 + CHINESE_SIZE_BONUS, family=CHINESE_FONT, zoomable=True),
+            padding=8,
+        )
+        style.configure(
+            "Script.TButton",
             font=self._font(11 + CHINESE_SIZE_BONUS, family=CHINESE_FONT),
             padding=8,
         )
@@ -212,7 +222,7 @@ class DictionaryApp:
         self.script_button = ttk.Button(
             mode_frame,
             text="简",
-            style="Chinese.TButton",
+            style="Script.TButton",
             command=self._toggle_script_mode,
         )
         self.script_button.pack(side="left")
@@ -237,7 +247,7 @@ class DictionaryApp:
             fg="#1f2937",
             padx=8,
             pady=4,
-            font=self._font(12),
+            font=self._font(10, zoomable=True),
         )
         self.suggestions.configure(state="disabled")
         self._configure_text_fonts(self.suggestions)
@@ -255,7 +265,7 @@ class DictionaryApp:
             fg="#1f2937",
             padx=0,
             pady=0,
-            font=self._font(11),
+            font=self._font(11, zoomable=True),
         )
         self.online_links.configure(state="disabled")
         self._configure_text_fonts(self.online_links)
@@ -271,7 +281,7 @@ class DictionaryApp:
         tk.Label(
             examples,
             text="Beispiele:",
-            font=self._font(10),
+            font=self._font(10, zoomable=True),
             fg="#64748b",
             bg="#f4f6fb",
         ).pack(side="left")
@@ -292,6 +302,7 @@ class DictionaryApp:
             self.example_buttons.append((button, entry))
 
         content = tk.Frame(container, bg="#f4f6fb")
+        self.content_frame = content
         content.pack(fill="both", expand=True)
         content.columnconfigure(0, weight=1)
         content.columnconfigure(1, weight=0)
@@ -311,7 +322,7 @@ class DictionaryApp:
             fg="#1f2937",
             padx=18,
             pady=18,
-            font=self._font(11),
+            font=self._font(11, zoomable=True),
         )
         self.result.pack(fill="both", expand=True)
         self.result.configure(tabs=self._zoom_tabs)
@@ -341,7 +352,7 @@ class DictionaryApp:
         self.related_label = tk.Label(
             right_frame,
             text="Wörter mit gleichen Zeichen (zum Öffnen anklicken):",
-            font=self._font(10),
+            font=self._font(10, zoomable=True),
             fg="#64748b",
             bg="#f4f6fb",
         )
@@ -352,7 +363,7 @@ class DictionaryApp:
             related_frame,
             height=6,
             wrap="none",
-            font=self._font(11),
+            font=self._font(11, zoomable=True),
             relief="flat",
             bg="white",
             fg="#1f2937",
@@ -384,7 +395,7 @@ class DictionaryApp:
         self.status = tk.Label(
             container,
             text=f"{len(self.dictionary)} Einträge · HSK 3.0",
-            font=self._font(9),
+            font=self._font(9, zoomable=True),
             fg="#64748b",
             bg="#f4f6fb",
         )
@@ -405,6 +416,13 @@ class DictionaryApp:
         self.related_list_tags = {}
         self.search_entry.focus_set()
         self._show_welcome()
+
+    def _set_examples_visible(self, visible: bool) -> None:
+        self._examples_visible = visible
+        if visible:
+            self.examples_frame.pack(fill="x", pady=(0, 16), before=self.content_frame)
+        else:
+            self.examples_frame.pack_forget()
 
     def _set_related_visible(self, visible: bool) -> None:
         if visible:
@@ -430,6 +448,8 @@ class DictionaryApp:
         self.result.configure(state="disabled")
         self._hide_suggestions()
         self._set_related_visible(False)
+        self._set_examples_visible(False)
+        self._rebuild_online_links()
 
     def _show_welcome(self) -> None:
         examples = ", ".join(self._entry_word(entry) for entry in self.example_entries)
@@ -439,12 +459,14 @@ class DictionaryApp:
             "Die Datenbank enthält HSK-3.0-Wörter der Stufen 1–6 und 7–9.",
             "body",
         )
+        self._set_examples_visible(True)
 
     def _show_error(self, message: str) -> None:
         self._replace_result(message, "error")
 
     def _show_entry(self, entry: Entry) -> None:
         self.current_entry = entry
+        self._set_examples_visible(False)
         self._hide_suggestions()
         self.result.configure(state="normal")
         self.result.delete("1.0", "end")
@@ -496,6 +518,7 @@ class DictionaryApp:
                 row_index += 1
         self.related_list.configure(state="disabled")
         self._set_related_visible(bool(groups))
+        self._rebuild_online_links()
 
     def _insert_related_row(
         self,
@@ -535,6 +558,7 @@ class DictionaryApp:
         self._insert_styled_text(self.related_list, "\n", row_tags, row_style)
 
     def _on_search_key_release(self, event) -> None:
+        self._rebuild_online_links()
         if getattr(event, "keysym", "") in {"Return", "Escape"}:
             return
         self._update_suggestions()
@@ -557,11 +581,12 @@ class DictionaryApp:
             translation = entry.translations[0] if entry.translations else ""
             text = f"{self._entry_word(entry)}  {entry.pinyin}  {translation}\n"
             self._insert_styled_text(
-                self.suggestions, text, (tag,), "body", pinyin_text=entry.pinyin
+                self.suggestions, text, (tag,), "suggestion", pinyin_text=entry.pinyin
             )
         self.suggestions.configure(state="disabled")
         if not self._suggestions_visible:
-            self.suggestions.pack(fill="x", before=self.examples_frame, pady=(0, 8))
+            before = self.examples_frame if self._examples_visible else self.content_frame
+            self.suggestions.pack(fill="x", before=before, pady=(0, 8))
             self._suggestions_visible = True
 
     def _open_suggestion(self, event) -> None:
@@ -586,16 +611,26 @@ class DictionaryApp:
         self._insert_styled_text(
             self.online_links, "Online-Wörterbücher: ", ("body",), "body"
         )
+        query = self.search_var.get().strip()
+        encoded_query = quote(query, safe="") if query else ""
+        leo_url = "https://dict.leo.org/chinesisch-deutsch"
+        pons_url = "https://de.pons.com/%C3%BCbersetzung/chinesisch-deutsch"
+        if encoded_query:
+            leo_url += "/" + encoded_query
+            pons_url += "/" + encoded_query
+        naver_url = "https://english.dict.naver.com/english-chinese-dictionary/#/search"
+        if encoded_query:
+            naver_url += "?query=" + encoded_query
         zdic_root = (
             "https://zdic.net/hant/"
             if self.traditional_mode
             else "https://zdic.net/hans/"
         )
         links = (
-            ("leo", "LEO", "https://dict.leo.org/chinesisch-deutsch/%E5%B9%B4%E5%BA%A6"),
-            ("pons", "PONS", "https://de.pons.com/%C3%BCbersetzung/chinesisch-deutsch/%E5%B9%B4%E5%BA%A6"),
-            ("naver", "NAVER", "https://english.dict.naver.com/english-chinese-dictionary/#/search?query=%E5%B9%B4%E5%BA%A6"),
-            ("zdic", "ZDIC", zdic_root + "%E5%B9%B4%E5%BA%A6"),
+            ("leo", "LEO", leo_url),
+            ("pons", "PONS", pons_url),
+            ("naver", "NAVER", naver_url),
+            ("zdic", "ZDIC", zdic_root + encoded_query),
         )
         for index, (key, label, url) in enumerate(links):
             if index:
@@ -623,7 +658,6 @@ class DictionaryApp:
     def _toggle_script_mode(self) -> None:
         self.traditional_mode = not self.traditional_mode
         self.script_button.configure(text="繁" if self.traditional_mode else "简")
-        self._rebuild_online_links()
         for button, entry in self.example_buttons:
             button.configure(text=self._entry_word(entry))
         if self.current_entry is not None:
