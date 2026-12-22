@@ -46,6 +46,16 @@ class DictionaryTests(unittest.TestCase):
             self.assertIsInstance(entry.decomposition, tuple)
             self.assertIsNotNone(entry.hsk_level)
 
+    def test_hsk_vocabulary_levels_are_available(self) -> None:
+        levels = ("1", "2", "3", "4", "5", "6", "7-9")
+        total = 0
+        for level in levels:
+            entries = self.dictionary.hsk_entries(level)
+            self.assertTrue(entries, level)
+            self.assertTrue(all(entry.hsk_level == level for entry in entries), level)
+            total += len(entries)
+        self.assertEqual(total, 10898)
+
     def test_handedict_translations_are_complete(self) -> None:
         expected = {
             "爱": {"lieben", "leicht", "Ai"},

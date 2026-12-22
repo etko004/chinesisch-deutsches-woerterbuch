@@ -17,11 +17,11 @@ from .dictionary import DEFAULT_DATA_PATH, Dictionary, Entry
 
 
 LATIN_FONT = "Garamond"
-TITLE_FONT = "Mom´sTypewriter"
-TITLE_FONT_PATH = Path(__file__).resolve().parent.parent / "assets" / "MomsTypewriter.ttf"
+TITLE_FONT = "Courier New"
 PINYIN_FONT = "Times New Roman"
 CHINESE_FONT = "Microsoft YaHei"
 CHINESE_SIZE_BONUS = 3
+HSK_LEVELS = ("1", "2", "3", "4", "5", "6", "7-9")
 
 BACKGROUND = "#f4f6f8"
 SURFACE = "#ffffff"
@@ -67,21 +67,6 @@ def _is_chinese_character(char: str) -> bool:
     )
 
 
-def _register_font(path: Path) -> bool:
-    if sys.platform != "win32" or not path.is_file():
-        return False
-    import ctypes
-
-    try:
-        gdi32 = ctypes.WinDLL("gdi32", use_last_error=True)
-        add_font = gdi32.AddFontResourceExW
-        add_font.argtypes = [ctypes.c_wchar_p, ctypes.c_ulong, ctypes.c_void_p]
-        add_font.restype = ctypes.c_int
-        return bool(add_font(str(path), 0x10, None))
-    except (OSError, AttributeError):
-        return False
-
-
 class DictionaryApp:
     def __init__(self, root: tk.Tk) -> None:
         self.root = root
@@ -89,9 +74,6 @@ class DictionaryApp:
         self.root.geometry("1160x740")
         self.root.minsize(860, 540)
         self.root.configure(bg=BACKGROUND)
-        self.title_font_family = TITLE_FONT
-        if sys.platform == "win32" and not _register_font(TITLE_FONT_PATH):
-            self.title_font_family = LATIN_FONT
         self.dictionary = Dictionary.from_file(DEFAULT_DATA_PATH)
         self.traditional_mode = False
         self.current_entry: Entry | None = None
@@ -100,6 +82,10 @@ class DictionaryApp:
         self._fonts: list[tkfont.Font] = []
         self._zoom_fonts: list[tuple[tkfont.Font, int]] = []
         self._zoom_tabs = (70, 150, 250)
+        self._hsk_list_window = None
+        self._hsk_list_box = None
+        self._hsk_list_level_var = None
+        self._hsk_list_level = "1"
         self._build_ui()
 
     def _font(
@@ -333,7 +319,7 @@ class DictionaryApp:
         tk.Label(
             title_row,
             text="Chinesisch-deutsches Wörterbuch",
-            font=self._font(24, "bold", family=self.title_font_family),
+            font=self._font(24, "bold", family=TITLE_FONT),
             fg=ACCENT_DARK,
             bg=BACKGROUND,
         ).pack(side="left")
@@ -347,6 +333,12 @@ class DictionaryApp:
 
         mode_frame = tk.Frame(header, bg=BACKGROUND)
         mode_frame.grid(row=0, column=1, rowspan=3, sticky="e")
+        self.hsk_list_button = ttk.Button(
+            mode_frame,
+            text="HSK-Listen",
+            command=self._show_hsk_lists,
+        )
+        self.hsk_list_button.pack(side="left", padx=(0, 8))
         self.script_button = ttk.Button(
             mode_frame,
             text="简",
@@ -953,11 +945,84 @@ class DictionaryApp:
         )
         self.contact.configure(cursor=cursor)
 
+    def _show_hsk_lists(self) -> None:
+        if self._hsk_list_window is not None:
+            self._hsk_list_window.lift()
+            return
+        window = tk.Toplevel(self.root)
+        self._hsk_list_window = window
+        window.title("HSK-Vokabellisten")
+        window.geometry("850x520")
+        window.minsize(520, 360)
+        window.configure(bg=BACKGROUND)
+        window.protocol("WM_DELETE_WINDOW", self._close_hsk_lists)
+        container = tk.Frame(window, bg=BACKGROUND, padx=16, pady=16)
+        container.pack(fill="both", expand=True)
+        tk.Label(
+            container,
+            text="HSK-Stufe:",
+            font=self._font(11, "bold"),
+            bg=BACKGROUND,
+        ).pack(anchor="w")
+        level_var = tk.StringVar()
+        level_var.set(self._hsk_list_level)
+        self._hsk_list_level_var = level_var
+        selector = ttk.Combobox(
+            container,
+            textvariable=level_var,
+            values=HSK_LEVELS,
+            state="readonly",
+        )
+        selector.pack(fill="x", pady=(4, 12))
+        selector.bind("<<ComboboxSelected>>", lambda _: self._update_hsk_list())
+        list_frame = tk.Frame(container, bg=BACKGROUND)
+        list_frame.pack(fill="both", expand=True)
+        self._hsk_list_box = tk.Listbox(
+            list_frame,
+            exportselection=False,
+            font=self._font(12, family=CHINESE_FONT),
+            bg=SURFACE,
+            fg=TEXT_COLOR,
+            selectbackground=ACCENT_SOFT,
+            selectforeground=TEXT_COLOR,
+            activestyle="none",
+        )
+        scrollbar = ttk.Scrollbar(
+            list_frame, orient="vertical", command=self._hsk_list_box.yview
+        )
+        self._hsk_list_box.configure(yscrollcommand=scrollbar.set)
+        self._hsk_list_box.pack(side="left", fill="both", expand=True)
+        scrollbar.pack(side="right", fill="y")
+        self._update_hsk_list()
+
+    def _close_hsk_lists(self) -> None:
+        if self._hsk_list_window is not None:
+            self._hsk_list_window.destroy()
+        self._hsk_list_window = None
+        self._hsk_list_box = None
+        self._hsk_list_level_var = None
+
+    def _update_hsk_list(self) -> None:
+        if self._hsk_list_box is None or self._hsk_list_level_var is None:
+            return
+        level = self._hsk_list_level_var.get()
+        self._hsk_list_level = level
+        entries = self.dictionary.hsk_entries(level)
+        self._hsk_list_box.delete(0, "end")
+        for entry in entries:
+            translation = entry.translations[0] if entry.translations else ""
+            self._hsk_list_box.insert(
+                "end",
+                f"{self._entry_word(entry)}  {entry.pinyin}  — {translation}",
+            )
+
     def _toggle_script_mode(self) -> None:
         self.traditional_mode = not self.traditional_mode
         self.script_button.configure(text="繁" if self.traditional_mode else "简")
         for button, entry in self.example_buttons:
             button.configure(text=self._entry_word(entry))
+        if self._hsk_list_window is not None:
+            self._update_hsk_list()
         if self.current_entry is not None:
             self.search_var.set(self._entry_word(self.current_entry))
             self._show_entry(self.current_entry)

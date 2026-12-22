@@ -7,12 +7,13 @@ Ein lokales Programm für chinesische Wörter mit Pinyin, Wortart, HSK-Level, de
 - HSK-3.0-Datenbank mit 10.898 Einträgen, dem Zusatz-Eintrag `虎鲸` und 149.453 weiteren HanDeDict-Einträgen (insgesamt 160.352)
 - HSK-Stufen 1–6 sowie das gemeinsame Vokabularband 7–9
 - Grafische Oberfläche und Kommandozeilenprogramm
+- Option **HSK-Listen** zum Anzeigen der Vokabeln der Stufen 1–6 und 7–9
 - Ruhige, hochwertige Oberfläche mit weißen Karten, dezentem Türkis-Akzent und klarer Typografie
 - Suche nach vereinfachter oder traditioneller chinesischer Schrift
 - Suche nach Pinyin mit oder ohne Tonzeichen
 - Automatische, hellblaue Vorschläge unter der Suchzeile, deren Höhe sich an die Anzahl der Treffer anpasst
 - Wortart und HSK-Level in der Ausgabe
-- Chinesische Zeichen in Microsoft YaHei und drei Punkte größer, Pinyin in Times New Roman und lateinische Texte in Garamond; die Überschrift links oben verwendet Mom´sTypewriter
+- Chinesische Zeichen in Microsoft YaHei und drei Punkte größer, Pinyin in Times New Roman und lateinische Texte in Garamond; die Überschrift links oben verwendet Courier New
 - Deutsche Übersetzungen, einschließlich aller verfügbaren HanDeDict-Bedeutungen für sicher zugeordnete Einträge; zusätzliche HanDeDict-Wörter erhalten kein HSK-Label
 - Wortzerlegung mit der Bedeutung der einzelnen Zeichen; bei Ein-Zeichen-Wörtern wird diese Sektion ausgelassen
 - Rechte, klickbare Related-Tabelle nur mit HSK-Begriffen, mit HSK-Level, Pinyin und Übersetzung, kompakten Spalten, alternierenden hellblauen Zeilen und fett markiertem gemeinsamem Zeichen; HanDeDict-Zusatz Einträge werden dort ausgeblendet
@@ -47,6 +48,8 @@ Die Beispielbuttons zeigen `奇妙`, `糟糕`, `海` und `虎鲸` und sind nur a
 Die Suchzeile verwendet eine deutlich größere Schrift in einer weißen Suchkarte. Unter ihr erscheinen hellblaue, etwas kleiner geschriebene Vorschläge beim Tippen als überlagerndes Dropdown, dessen Höhe sich an die Anzahl der Treffer anpasst; chinesische Schrift und tonloses Pinyin wie `nihao` werden unterstützt. Oben rechts zeigt der Button je nach Modus `简` oder `繁` an und schaltet die gesamte Anzeige um. Links neben dem Titel befindet sich das hochgeladene Orca-Icon in einer dezent gefärbten Kachel. Unten in der Mitte stehen `Made in Berlin` und der Kontakthinweis `Fehler entdeckt? Schreib mir: etko@tuta.com`.
 
 Die Sektion **Online-Wörterbücher** enthält klickbare Links zu LEO, PONS, NAVER und ZDIC. LEO und PONS verwenden ohne Suchbegriff keine Query und nach der Eingabe den URL-kodierten Suchbegriff. NAVER führt dauerhaft zu `https://english.dict.naver.com/english-chinese-dictionary/#/main`, ZDIC dauerhaft zu `https://zdic.net`.
+
+Über den Button **HSK-Listen** rechts oben kannst du die Vokabellisten der HSK-Stufen 1–6 und 7–9 öffnen. In dem Fenster wählst du die Stufe aus und siehst Wort, Pinyin und Übersetzung in einer scrollbaren Liste. Die Liste verwendet dieselbe vereinfachte oder traditionelle Anzeige wie das Hauptfenster.
 
 Mit **Strg +** (auch **Strg +=** oder Plus auf dem Ziffernblock) und **Strg −** (auch Minus auf dem Ziffernblock) wird nur die Schrift der Bereiche unter der Suchzeile größer oder kleiner. Kopfzeile und Suchzeile bleiben unverändert. Die Schriftarten bleiben dabei erhalten: Microsoft YaHei mit drei Punkten Zusatzgröße für chinesische Zeichen, Times New Roman für Pinyin und Garamond für lateinische Texte.
 
@@ -117,7 +120,7 @@ python -m unittest discover -s tests -v
 
 - `woerterbuch/`: Python-Paket, Kommandozeilenprogramm und grafische Oberfläche
 - `start-woerterbuch.bat` und `create-desktop-shortcut.ps1`: Windows-Start und Desktop-Shortcut
-- `assets/orca.ico` und `assets/orca.png`: Orcas-Grafik für Desktop-Shortcut und App-Kopf; `assets/MomsTypewriter.ttf` mit Lizenznotiz `assets/MTReadme.txt`: Titelschrift
+- `assets/orca.ico` und `assets/orca.png`: Orcas-Grafik für Desktop-Shortcut und App-Kopf
 - `data/words.json`: vollständige HSK-3.0-Wörterbuchdaten plus dem Zusatz-Eintrag `虎鲸`
 - `data/SOURCES.md`: Quellen und Qualitätshinweise
 - `data/LICENSE`: Lizenztext der kompilierten Datenbank

@@ -158,6 +158,9 @@ class Dictionary:
     def entries(self) -> tuple[Entry, ...]:
         return self._entries
 
+    def hsk_entries(self, level: str) -> tuple[Entry, ...]:
+        return tuple(entry for entry in self._entries if entry.hsk_level == level)
+
     def search(self, query: str, limit: int = 10) -> tuple[Entry, ...]:
         query = query.strip()
         if not query or limit <= 0:
