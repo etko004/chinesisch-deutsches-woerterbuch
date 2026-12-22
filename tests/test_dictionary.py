@@ -29,7 +29,7 @@ class DictionaryTests(unittest.TestCase):
     def test_ignores_surrounding_whitespace(self) -> None:
         entry = self.dictionary.lookup("  水  ")
         self.assertIsNotNone(entry)
-        self.assertEqual(entry.translations, ("Wasser",))
+        self.assertIn("Wasser", entry.translations)
 
     def test_duplicate_pinyin_is_allowed(self) -> None:
         entry = self.dictionary.lookup("bā")
@@ -45,6 +45,31 @@ class DictionaryTests(unittest.TestCase):
             self.assertIsInstance(entry.translations, tuple)
             self.assertIsInstance(entry.decomposition, tuple)
             self.assertIsNotNone(entry.hsk_level)
+
+    def test_handedict_translations_are_complete(self) -> None:
+        expected = {
+            "爱": {"lieben", "leicht", "Ai"},
+            "水": {"Fluss", "Gewässer", "Flüssigkeit", "schwimmen"},
+            "年": {"Ernte", "jährlich", "ZEW für Jahr", "Nian"},
+            "虎鲸": {"Großer Schwertwal (lat. Orcinus orca)"},
+        }
+        for word, translations in expected.items():
+            entry = self.dictionary.lookup(word)
+            self.assertIsNotNone(entry)
+            self.assertTrue(translations.issubset(entry.translations), word)
+
+    def test_handedict_homophones_and_symbols(self) -> None:
+        self.assertNotIn("peng!", self.dictionary.lookup("吧").translations)
+        self.assertIn("☱", self.dictionary.lookup("兑").translations)
+
+    def test_no_example_markers_in_translations(self) -> None:
+        self.assertFalse(
+            [
+                entry.simplified
+                for entry in self.dictionary.entries
+                if any("Bsp" in translation for translation in entry.translations)
+            ]
+        )
 
     def test_generated_fields_are_recorded(self) -> None:
         entry = next(
