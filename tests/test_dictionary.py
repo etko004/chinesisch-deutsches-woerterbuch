@@ -118,6 +118,23 @@ class DictionaryTests(unittest.TestCase):
                 if position is not None:
                     self.assertEqual(other.simplified[position], char)
 
+    def test_hsk_only_related_groups_exclude_additional_entries(self) -> None:
+        entry = self.dictionary.lookup("大海")
+        unfiltered = self.dictionary.related_entries(entry)
+        self.assertTrue(any(other.hsk_level == "Zusatz" for other in unfiltered))
+        for traditional in (False, True):
+            groups = self.dictionary.related_groups(
+                entry, traditional=traditional, hsk_only=True
+            )
+            related = [other for _, _, group in groups for other in group]
+            self.assertTrue(related)
+            self.assertTrue(
+                all(
+                    other.hsk_level and other.hsk_level[0].isdigit()
+                    for other in related
+                )
+            )
+
     def test_traditional_related_groups_use_traditional_characters(self) -> None:
         entry = self.dictionary.lookup("悲惨")
         groups = self.dictionary.related_groups(entry, traditional=True)

@@ -242,9 +242,15 @@ class Dictionary:
         return max(counts, key=counts.get)
 
     def related_groups(
-        self, entry: Entry, traditional: bool = False
+        self, entry: Entry, traditional: bool = False, hsk_only: bool = False
     ) -> tuple[tuple[str, int | None, tuple[Entry, ...]], ...]:
         related = self.related_entries(entry, traditional)
+        if hsk_only:
+            related = tuple(
+                other
+                for other in related
+                if other.hsk_level and other.hsk_level[0].isdigit()
+            )
         display = entry.traditional if traditional else entry.simplified
         display_by_simplified = {
             other.simplified: other.traditional if traditional else other.simplified

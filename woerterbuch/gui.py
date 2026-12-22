@@ -739,7 +739,9 @@ class DictionaryApp:
             ("HSK", "Wort", "Pinyin", "Übersetzung"), "table_header"
         )
         row_index = 0
-        groups = self.dictionary.related_groups(entry, traditional=self.traditional_mode)
+        groups = self.dictionary.related_groups(
+            entry, traditional=self.traditional_mode, hsk_only=True
+        )
         for char, related_index, group in groups:
             for other in group:
                 tag = f"list_related_{len(self.related_list_tags)}"

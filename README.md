@@ -15,7 +15,7 @@ Ein lokales Programm für chinesische Wörter mit Pinyin, Wortart, HSK-Level, de
 - Chinesische Zeichen in Segoe UI und drei Punkte größer, Pinyin in Times New Roman und lateinische Texte in Garamond
 - Deutsche Übersetzungen, einschließlich aller verfügbaren HanDeDict-Bedeutungen für sicher zugeordnete Einträge; zusätzliche HanDeDict-Wörter sind mit `Zusatz` gekennzeichnet
 - Wortzerlegung mit der Bedeutung der einzelnen Zeichen; bei Ein-Zeichen-Wörtern wird diese Sektion ausgelassen
-- Rechte, klickbare Related-Tabelle mit HSK-Level, Pinyin und Übersetzung, kompakten Spalten, alternierenden hellblauen Zeilen und fett markiertem gemeinsamem Zeichen
+- Rechte, klickbare Related-Tabelle nur mit HSK-Begriffen, mit HSK-Level, Pinyin und Übersetzung, kompakten Spalten, alternierenden hellblauen Zeilen und fett markiertem gemeinsamem Zeichen; HanDeDict-Zusatz Einträge werden dort ausgeblendet
 - Maschinell ergänzte Felder bleiben in `generated_fields` dokumentiert, werden aber nicht angezeigt
 
 ## Datenbank
@@ -42,7 +42,7 @@ Alternativ:
 python -m woerterbuch.gui
 ```
 
-Die Beispielbuttons zeigen `奇妙`, `糟糕`, `海` und `虎鲸` und sind nur auf der Startseite sichtbar. Der linke Bereich zeigt den Wörterbucheintrag mit einer Scrollbar, sobald der Inhalt nach unten reicht; die rechte Seite ist beim Programmstart ausgeblendet und wird nach einer Suche mit Related-Wörtern eingeblendet. Sie enthält ausschließlich die scrollbare Related-Tabelle mit den Spalten `HSK`, `Wort`, `Pinyin` und `Übersetzung`. Die Spaltenabstände sind kompakt, jede zweite Datenzeile ist hellblau und das gemeinsame Zeichen ist fett. Ein Klick auf einen Begriff in der rechten Tabelle öffnet dessen Wörterbucheintrag. Beide Schriftmodi verwenden dieselbe Related-Vokabelmenge. Die Wortart steht ohne zusätzliches Label `Wortart:` direkt unter dem traditionellen Zeichen. Die linke Überschrift verwendet 23 pt, der übrige linke Text 14 pt. Die E-Mail-Adresse im Footer ist ein anklickbarer `mailto:`-Link.
+Die Beispielbuttons zeigen `奇妙`, `糟糕`, `海` und `虎鲸` und sind nur auf der Startseite sichtbar. Der linke Bereich zeigt den Wörterbucheintrag mit einer Scrollbar, sobald der Inhalt nach unten reicht; die rechte Seite ist beim Programmstart ausgeblendet und wird nach einer Suche mit Related-Wörtern eingeblendet. Sie enthält ausschließlich die scrollbare Related-Tabelle mit den Spalten `HSK`, `Wort`, `Pinyin` und `Übersetzung`. Die Spaltenabstände sind kompakt, jede zweite Datenzeile ist hellblau und das gemeinsame Zeichen ist fett. Ein Klick auf einen Begriff in der rechten Tabelle öffnet dessen Wörterbucheintrag. Die Tabelle zeigt nur HSK-Begriffe der Stufen 1–6 und 7–9. Beide Schriftmodi verwenden dieselbe Related-Vokabelmenge. Die Wortart steht ohne zusätzliches Label `Wortart:` direkt unter dem traditionellen Zeichen. Die linke Überschrift verwendet 23 pt, der übrige linke Text 14 pt. Die E-Mail-Adresse im Footer ist ein anklickbarer `mailto:`-Link.
 
 Die Suchzeile verwendet eine deutlich größere Schrift in einer weißen Suchkarte. Unter ihr erscheinen hellblaue, etwas kleiner geschriebene Vorschläge beim Tippen als überlagerndes Dropdown, dessen Höhe sich an die Anzahl der Treffer anpasst; chinesische Schrift und tonloses Pinyin wie `nihao` werden unterstützt. Oben rechts zeigt der Button je nach Modus `简` oder `繁` an und schaltet die gesamte Anzeige um. Links neben dem Titel befindet sich das hochgeladene Orca-Icon in einer dezent gefärbten Kachel. Unten in der Mitte stehen `Made in Berlin` und der Kontakthinweis `Fehler entdeckt? Schreib mir: etko@tuta.com`.
 
