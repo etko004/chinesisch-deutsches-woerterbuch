@@ -327,13 +327,6 @@ class DictionaryApp:
 
         mode_frame = tk.Frame(header, bg=BACKGROUND)
         mode_frame.grid(row=0, column=1, rowspan=3, sticky="e")
-        tk.Label(
-            mode_frame,
-            text="Schrift",
-            font=self._font(10),
-            fg=MUTED_COLOR,
-            bg=BACKGROUND,
-        ).pack(side="left", padx=(0, 6))
         self.script_button = ttk.Button(
             mode_frame,
             text="简",
@@ -496,7 +489,7 @@ class DictionaryApp:
             selectbackground=ACCENT_SOFT,
             selectforeground=TEXT_COLOR,
             highlightthickness=0,
-            font=self._font(17, zoomable=True),
+            font=self._font(14, zoomable=True),
         )
         self.result.grid(row=0, column=0, sticky="nsew")
         self.result_scrollbar = tk.Scrollbar(
@@ -540,7 +533,7 @@ class DictionaryApp:
         )
         self._configure_text_fonts(
             self.result,
-            text_size=17,
+            text_size=14,
             heading_size=23,
         )
 
