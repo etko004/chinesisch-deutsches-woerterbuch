@@ -82,6 +82,16 @@ class DictionaryTests(unittest.TestCase):
                 if position is not None:
                     self.assertEqual(other.simplified[position], char)
 
+    def test_traditional_related_groups_use_traditional_characters(self) -> None:
+        entry = self.dictionary.lookup("悲惨")
+        groups = self.dictionary.related_groups(entry, traditional=True)
+        self.assertTrue(groups)
+        for char, position, group in groups:
+            for other in group:
+                self.assertIn(char, other.traditional)
+                if position is not None:
+                    self.assertEqual(other.traditional[position], char)
+
     def test_berlin_is_present_as_additional_entry(self) -> None:
         entry = self.dictionary.lookup("柏林")
         self.assertIsNotNone(entry)

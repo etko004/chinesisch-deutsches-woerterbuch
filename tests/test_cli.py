@@ -3,7 +3,7 @@ import unittest
 from contextlib import redirect_stderr, redirect_stdout
 
 from woerterbuch.cli import build_parser, format_entry, main
-from woerterbuch.dictionary import Entry
+from woerterbuch.dictionary import DecompositionPart, Entry
 
 
 class CliTests(unittest.TestCase):
@@ -16,7 +16,8 @@ class CliTests(unittest.TestCase):
         output = stdout.getvalue()
         self.assertIn("nǐ hǎo", output)
         self.assertIn("HSK 1", output)
-        self.assertIn("Wortart:", output)
+        self.assertNotIn("Wortart:", output)
+        self.assertIn("\nInterj\n", output)
         self.assertIn("Deutsche Übersetzungen:", output)
         self.assertIn("Wortzerlegung:", output)
         self.assertNotIn("Beispielsätze:", output)
@@ -31,6 +32,22 @@ class CliTests(unittest.TestCase):
         self.assertNotIn("Chinesische Begriffe mit ähnlicher Bedeutung:", output)
         self.assertNotIn("Etymologie:", output)
         self.assertEqual(stderr.getvalue(), "")
+
+    def test_traditional_mode_changes_display_and_part_of_speech(self) -> None:
+        entry = Entry(
+            simplified="爱",
+            traditional="愛",
+            pinyin="ài",
+            part_of_speech=("Adj",),
+            translations=("lieben",),
+            decomposition=(DecompositionPart("爱", "lieben"),),
+            hsk_level="1",
+        )
+        output = format_entry(entry, traditional_mode=True)
+        self.assertTrue(output.startswith("愛 (ài) — HSK 1\n"))
+        self.assertIn("Vereinfacht: 爱\nAdj\n", output)
+        self.assertIn("- 愛: lieben", output)
+        self.assertNotIn("Wortart:", output)
 
     def test_generated_hint_is_not_shown(self) -> None:
         stdout = io.StringIO()

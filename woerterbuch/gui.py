@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import sys
+from pathlib import Path
 
 try:
     import tkinter as tk
@@ -15,7 +16,10 @@ from .dictionary import DEFAULT_DATA_PATH, Dictionary, Entry
 
 LATIN_FONT = "Garamond"
 PINYIN_FONT = "Times New Roman"
-CHINESE_FONT = "KaiTi"
+CHINESE_FONT = "Segoe UI"
+CHINESE_SIZE_BONUS = 3
+SIMPLIFIED_LABEL = "Standard simplified"
+TRADITIONAL_LABEL = "Standard traditional"
 TEXT_FAMILIES = {
     "latin": LATIN_FONT,
     "pinyin": PINYIN_FONT,
@@ -48,13 +52,15 @@ class DictionaryApp:
     def __init__(self, root: tk.Tk) -> None:
         self.root = root
         self.root.title("Chinesisch-deutsches Wörterbuch")
-        self.root.geometry("920x720")
-        self.root.minsize(720, 520)
+        self.root.geometry("1100x720")
+        self.root.minsize(820, 520)
         self.root.configure(bg="#f4f6fb")
         self.dictionary = Dictionary.from_file(DEFAULT_DATA_PATH)
+        self.traditional_mode = False
+        self.current_entry: Entry | None = None
         self._zoom_step = 0
         self._zoom_fonts: list[tuple[tkfont.Font, int]] = []
-        self._zoom_tabs = (160, 320, 500)
+        self._zoom_tabs = (70, 150, 250)
         self._build_ui()
 
     def _font(
@@ -131,12 +137,16 @@ class DictionaryApp:
         self._change_zoom(-1)
         return "break"
 
+    def _entry_word(self, entry: Entry) -> str:
+        return entry.traditional if self.traditional_mode else entry.simplified
+
     def _build_ui(self) -> None:
         self._text_font_tags = {}
         for style_name, (size, weight, slant) in TEXT_STYLE_SPECS.items():
             for family_name, family in TEXT_FAMILIES.items():
                 tag = f"font_{style_name}_{family_name}"
-                font = self._font(size, weight, slant, family=family)
+                font_size = size + CHINESE_SIZE_BONUS if family_name == "chinese" else size
+                font = self._font(font_size, weight, slant, family=family)
                 self._text_font_tags[(style_name, family_name)] = (tag, font)
         style = ttk.Style(self.root)
         if "clam" in style.theme_names():
@@ -144,28 +154,74 @@ class DictionaryApp:
         style.configure("TButton", font=self._font(11), padding=8)
         style.configure("TEntry", font=self._font(13), padding=8)
         style.configure(
-            "Chinese.TButton", font=self._font(11, family=CHINESE_FONT), padding=8
+            "Chinese.TButton",
+            font=self._font(11 + CHINESE_SIZE_BONUS, family=CHINESE_FONT),
+            padding=8,
         )
 
         container = tk.Frame(self.root, bg="#f4f6fb", padx=24, pady=24)
         container.pack(fill="both", expand=True)
-
         header = tk.Frame(container, bg="#f4f6fb")
         header.pack(fill="x")
+        header.columnconfigure(0, weight=1)
+        header.columnconfigure(1, weight=0)
+
+        self.orca_image = None
+        self._orca_source_image = None
+        icon_path = Path(__file__).resolve().parent.parent / "assets" / "orca.png"
+        if icon_path.exists():
+            try:
+                self._orca_source_image = tk.PhotoImage(file=str(icon_path))
+                self.orca_image = self._orca_source_image.subsample(4, 4)
+            except (OSError, tk.TclError):
+                self.orca_image = None
+
+        title_row = tk.Frame(header, bg="#f4f6fb")
+        title_row.grid(row=0, column=0, sticky="w")
+        if self.orca_image is not None:
+            tk.Label(
+                title_row,
+                image=self.orca_image,
+                bg="#f4f6fb",
+                bd=0,
+                highlightthickness=0,
+            ).pack(side="left", padx=(0, 10))
         tk.Label(
-            header,
+            title_row,
             text="Chinesisch-deutsches Wörterbuch",
             font=self._font(22, "bold"),
             fg="#1d4ed8",
             bg="#f4f6fb",
-        ).pack(anchor="w")
+        ).pack(side="left")
         tk.Label(
             header,
             text="HSK 3.0 · 10.898 Einträge · Wortart, Pinyin und Zerlegung",
             font=self._font(11),
             fg="#64748b",
             bg="#f4f6fb",
-        ).pack(anchor="w", pady=(4, 0))
+        ).grid(row=1, column=0, sticky="w", pady=(4, 0))
+
+        mode_frame = tk.Frame(header, bg="#f4f6fb")
+        mode_frame.grid(row=0, column=1, rowspan=2, sticky="e")
+        tk.Label(
+            mode_frame,
+            text="Schrift:",
+            font=self._font(10),
+            fg="#64748b",
+            bg="#f4f6fb",
+        ).pack(side="left", padx=(0, 6))
+        self.script_var = tk.StringVar(value=SIMPLIFIED_LABEL)
+        self.script_selector = ttk.Combobox(
+            mode_frame,
+            textvariable=self.script_var,
+            values=(SIMPLIFIED_LABEL, TRADITIONAL_LABEL),
+            state="readonly",
+            width=22,
+        )
+        self.script_selector.pack(side="left")
+        self.script_selector.bind(
+            "<<ComboboxSelected>>", self._on_script_mode_changed
+        )
 
         search_frame = ttk.Frame(container)
         search_frame.pack(fill="x", pady=(20, 12))
@@ -186,16 +242,35 @@ class DictionaryApp:
             fg="#64748b",
             bg="#f4f6fb",
         ).pack(side="left")
+        self.example_entries = []
+        self.example_buttons = []
         for word in ("奇妙", "糟糕", "悲惨", "柏林"):
-            ttk.Button(
+            entry = self.dictionary.lookup(word)
+            if entry is None:
+                continue
+            self.example_entries.append(entry)
+            button = ttk.Button(
                 examples,
-                text=word,
+                text=self._entry_word(entry),
                 style="Chinese.TButton",
-                command=lambda value=word: self.search_word(value),
-            ).pack(side="left", padx=(8, 0))
+                command=lambda entry=entry: self.search_word(self._entry_word(entry)),
+            )
+            button.pack(side="left", padx=(8, 0))
+            self.example_buttons.append((button, entry))
+
+        content = tk.Frame(container, bg="#f4f6fb")
+        content.pack(fill="both", expand=True)
+        content.columnconfigure(0, weight=1)
+        content.columnconfigure(1, weight=0)
+        content.rowconfigure(0, weight=1)
+        left_frame = tk.Frame(content, bg="white")
+        left_frame.grid(row=0, column=0, sticky="nsew")
+        right_frame = tk.Frame(content, bg="#f4f6fb", width=430)
+        right_frame.grid(row=0, column=1, sticky="nsew", padx=(16, 0))
+        right_frame.grid_propagate(False)
 
         self.result = tk.Text(
-            container,
+            left_frame,
             wrap="word",
             relief="flat",
             bg="white",
@@ -206,17 +281,11 @@ class DictionaryApp:
         )
         self.result.pack(fill="both", expand=True)
         self.result.configure(tabs=self._zoom_tabs)
-        self.result.bind("<Button-1>", self._open_text_related)
-        self.result.bind("<Motion>", self._set_related_cursor)
         self.result.tag_configure(
-            "title",
-            foreground="#1d4ed8",
-            spacing3=8,
+            "title", foreground="#1d4ed8", spacing3=8
         )
         self.result.tag_configure(
-            "subtitle",
-            foreground="#64748b",
-            spacing3=12,
+            "subtitle", foreground="#64748b", spacing3=12
         )
         self.result.tag_configure(
             "section",
@@ -225,39 +294,26 @@ class DictionaryApp:
             spacing3=4,
         )
         self.result.tag_configure(
-            "body",
-            foreground="#1f2937",
-            spacing3=4,
+            "body", foreground="#1f2937", spacing3=4
         )
         self.result.tag_configure(
-            "note",
-            foreground="#92400e",
-            spacing1=12,
+            "note", foreground="#92400e", spacing1=12
         )
         self.result.tag_configure(
-            "error",
-            foreground="#b91c1c",
-            spacing1=20,
-        )
-
-        self.result.tag_configure(
-            "table_header",
-            foreground="#0f172a",
-            spacing1=8,
-            spacing3=4,
+            "error", foreground="#b91c1c", spacing1=20
         )
         self._configure_text_fonts(self.result)
 
         self.related_label = tk.Label(
-            container,
+            right_frame,
             text="Wörter mit gleichen Zeichen (zum Öffnen anklicken):",
             font=self._font(10),
             fg="#64748b",
             bg="#f4f6fb",
         )
-        self.related_label.pack(fill="x", pady=(12, 4))
-        related_frame = tk.Frame(container, bg="#f4f6fb")
-        related_frame.pack(fill="x")
+        self.related_label.pack(fill="x", pady=(0, 4))
+        related_frame = tk.Frame(right_frame, bg="#f4f6fb")
+        related_frame.pack(fill="both", expand=True)
         self.related_list = tk.Text(
             related_frame,
             height=6,
@@ -279,6 +335,14 @@ class DictionaryApp:
         self.related_list.configure(yscrollcommand=related_scrollbar.set)
         self.related_list.configure(tabs=self._zoom_tabs)
         self._configure_text_fonts(self.related_list)
+        self.related_list.tag_configure(
+            "table_header",
+            foreground="#0f172a",
+            background="#e2e8f0",
+            spacing1=8,
+            spacing3=4,
+        )
+        self.related_list.tag_configure("related_even", background="#dbeafe")
         self.related_list.bind("<Button-1>", self._open_related)
         self.related_list.bind("<Motion>", self._set_related_list_cursor)
         self.related_list.bind("<Return>", self._open_related_key)
@@ -291,17 +355,23 @@ class DictionaryApp:
             bg="#f4f6fb",
         )
         self.status.pack(fill="x", pady=(12, 0))
-        for widget in (self.root, self.search_entry, self.result, self.related_list):
+        for widget in (
+            self.root,
+            self.search_entry,
+            self.script_selector,
+            self.result,
+            self.related_list,
+        ):
             for sequence in ("<Control-plus>", "<Control-KP_Add>", "<Control-equal>"):
                 widget.bind(sequence, self._zoom_in)
             for sequence in ("<Control-minus>", "<Control-KP_Subtract>"):
                 widget.bind(sequence, self._zoom_out)
         self.related_list_tags = {}
-        self.related_tags = {}
         self.search_entry.focus_set()
         self._show_welcome()
 
     def _replace_result(self, text: str, tag: str) -> None:
+        self.current_entry = None
         self.result.configure(state="normal")
         self.result.delete("1.0", "end")
         self._insert_styled_text(self.result, text, (tag,), tag)
@@ -309,13 +379,13 @@ class DictionaryApp:
         self.related_list.delete("1.0", "end")
         self.related_list_tags = {}
         self.related_list.configure(state="disabled")
-        self.related_tags = {}
         self.result.configure(state="disabled")
 
     def _show_welcome(self) -> None:
+        examples = ", ".join(self._entry_word(entry) for entry in self.example_entries)
         self._replace_result(
             "Gib ein chinesisches Wort oder Pinyin ein.\n\n"
-            "Beispiele: 奇妙, 糟糕, 悲惨, 柏林.\n\n"
+            f"Beispiele: {examples}.\n\n"
             "Die Datenbank enthält HSK-3.0-Wörter der Stufen 1–6 und 7–9.",
             "body",
         )
@@ -324,10 +394,12 @@ class DictionaryApp:
         self._replace_result(message, "error")
 
     def _show_entry(self, entry: Entry) -> None:
+        self.current_entry = entry
         self.result.configure(state="normal")
         self.result.delete("1.0", "end")
-        self.related_tags = {}
-        for index, line in enumerate(format_entry(entry).splitlines()):
+        for index, line in enumerate(
+            format_entry(entry, traditional_mode=self.traditional_mode).splitlines()
+        ):
             if index == 0:
                 tag = "title"
             elif index == 1:
@@ -343,50 +415,36 @@ class DictionaryApp:
                 tag,
                 pinyin_text=entry.pinyin if index == 0 else None,
             )
-        self._append_related_table(entry)
         self.result.configure(state="disabled")
+
         self.related_list.configure(state="normal")
         self.related_list.delete("1.0", "end")
         self.related_list_tags = {}
-        for char, related_index, group in self.dictionary.related_groups(entry):
+        self._insert_related_row(
+            ("HSK", "Wort", "Pinyin", "Übersetzung"), "table_header"
+        )
+        row_index = 0
+        for char, related_index, group in self.dictionary.related_groups(
+            entry, traditional=self.traditional_mode
+        ):
             for other in group:
-                translation = other.translations[0] if other.translations else ""
                 tag = f"list_related_{len(self.related_list_tags)}"
                 self.related_list_tags[tag] = other
-                self._insert_related_row(
-                    (hsk_label(other.hsk_level), other.simplified, other.pinyin, translation),
-                    tag,
-                    char,
-                    related_index,
-                    widget=self.related_list,
-                )
-        self.related_list.configure(state="disabled")
-
-    def _append_related_table(self, entry: Entry) -> None:
-        groups = self.dictionary.related_groups(entry)
-        self._insert_styled_text(
-            self.result, "\nWörter mit gleichen Zeichen:\n", ("section",), "section"
-        )
-        if not groups:
-            self._insert_styled_text(
-                self.result,
-                "- Keine weiteren Wörter mit gleichen Zeichen.\n",
-                ("body",),
-                "body",
-            )
-            return
-        self._insert_related_row(("HSK", "Wort", "Pinyin", "Übersetzung"), "table_header")
-        for char, related_index, group in groups:
-            for other in group:
-                tag = f"related_{len(self.related_tags)}"
-                self.related_tags[tag] = other
                 translation = other.translations[0] if other.translations else ""
                 self._insert_related_row(
-                    (hsk_label(other.hsk_level), other.simplified, other.pinyin, translation),
+                    (
+                        hsk_label(other.hsk_level),
+                        self._entry_word(other),
+                        other.pinyin,
+                        translation,
+                    ),
                     tag,
                     char,
                     related_index,
+                    row_index=row_index,
                 )
+                row_index += 1
+        self.related_list.configure(state="disabled")
 
     def _insert_related_row(
         self,
@@ -394,45 +452,46 @@ class DictionaryApp:
         tag: str,
         related_char: str | None = None,
         related_index: int | None = None,
-        widget: tk.Text | None = None,
+        row_index: int | None = None,
     ) -> None:
-        target = self.result if widget is None else widget
         level, word, pinyin, translation = values
         is_header = tag == "table_header"
         row_style = "table_header" if is_header else "body"
         row_tags = ("table_header",) if is_header else (tag,)
-        self._insert_styled_text(target, level, row_tags, row_style)
-        self._insert_styled_text(target, "\t", row_tags, row_style)
+        if row_index is not None and row_index % 2 == 1:
+            row_tags += ("related_even",)
+        self._insert_styled_text(self.related_list, level, row_tags, row_style)
+        self._insert_styled_text(self.related_list, "\t", row_tags, row_style)
         for index, char in enumerate(word):
             is_related = related_char is not None and char == related_char and (
                 related_index is None or index == related_index
             )
             if is_related and not is_header:
                 self._insert_styled_text(
-                    target, char, row_tags + ("related_bold",), "related_bold"
+                    self.related_list,
+                    char,
+                    row_tags + ("related_bold",),
+                    "related_bold",
                 )
             else:
-                self._insert_styled_text(target, char, row_tags, row_style)
-        self._insert_styled_text(target, "\t", row_tags, row_style)
+                self._insert_styled_text(self.related_list, char, row_tags, row_style)
+        self._insert_styled_text(self.related_list, "\t", row_tags, row_style)
         self._insert_styled_text(
-            target, pinyin, row_tags, row_style, pinyin=not is_header
+            self.related_list, pinyin, row_tags, row_style, pinyin=not is_header
         )
-        self._insert_styled_text(target, "\t", row_tags, row_style)
-        self._insert_styled_text(target, translation, row_tags, row_style)
-        self._insert_styled_text(target, "\n", row_tags, row_style)
+        self._insert_styled_text(self.related_list, "\t", row_tags, row_style)
+        self._insert_styled_text(self.related_list, translation, row_tags, row_style)
+        self._insert_styled_text(self.related_list, "\n", row_tags, row_style)
 
-    def _open_text_related(self, event) -> None:
-        index = self.result.index(f"@{event.x},{event.y}")
-        for tag in self.result.tag_names(index):
-            if tag in self.related_tags:
-                self.search_word(self.related_tags[tag].simplified)
-                return
-
-    def _set_related_cursor(self, event) -> None:
-        index = self.result.index(f"@{event.x},{event.y}")
-        tags = self.result.tag_names(index)
-        cursor = "hand2" if any(tag in self.related_tags for tag in tags) else "xterm"
-        self.result.configure(cursor=cursor)
+    def _on_script_mode_changed(self, _event=None) -> None:
+        self.traditional_mode = self.script_var.get() == TRADITIONAL_LABEL
+        for button, entry in self.example_buttons:
+            button.configure(text=self._entry_word(entry))
+        if self.current_entry is not None:
+            self.search_var.set(self._entry_word(self.current_entry))
+            self._show_entry(self.current_entry)
+        else:
+            self._show_welcome()
 
     def _open_related(self, event) -> None:
         index = self.related_list.index(f"@{event.x},{event.y}")

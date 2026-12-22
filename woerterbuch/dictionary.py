@@ -89,6 +89,7 @@ class Dictionary:
         self._entries = entries
         self._index: dict[str, Entry] = {}
         self._char_index: dict[str, list[Entry]] = {}
+        self._traditional_char_index: dict[str, list[Entry]] = {}
         simplified_keys = set()
         for entry in entries:
             if entry.simplified in simplified_keys:
@@ -98,6 +99,8 @@ class Dictionary:
                 self._index.setdefault(key.casefold(), entry)
             for char in set(entry.simplified):
                 self._char_index.setdefault(char, []).append(entry)
+            for char in set(entry.traditional):
+                self._traditional_char_index.setdefault(char, []).append(entry)
 
     @classmethod
     def from_file(cls, path: Path) -> "Dictionary":
@@ -133,22 +136,39 @@ class Dictionary:
             return int(entry.hsk_level[0])
         return 999
 
-    def _sort_entries(self, entries) -> tuple[Entry, ...]:
+    def _sort_entries(self, entries, traditional: bool = False) -> tuple[Entry, ...]:
         return tuple(
-            sorted(entries, key=lambda item: (self._level_key(item), item.simplified))
+            sorted(
+                entries,
+                key=lambda item: (
+                    self._level_key(item),
+                    item.traditional if traditional else item.simplified,
+                ),
+            )
         )
 
-    def related_entries(self, entry: Entry) -> tuple[Entry, ...]:
+    def related_entries(
+        self, entry: Entry, traditional: bool = False
+    ) -> tuple[Entry, ...]:
+        display = entry.traditional if traditional else entry.simplified
+        char_index = self._traditional_char_index if traditional else self._char_index
         related = {}
-        for char in set(entry.simplified):
-            for other in self._char_index.get(char, []):
+        for char in set(display):
+            for other in char_index.get(char, []):
                 if other.simplified != entry.simplified:
                     related[other.simplified] = other
-        return self._sort_entries(related.values())
+        return self._sort_entries(related.values(), traditional)
 
-    def related_groups(self, entry: Entry) -> tuple[tuple[str, int | None, tuple[Entry, ...]], ...]:
-        related = self.related_entries(entry)
-        chars = list(dict.fromkeys(entry.simplified))
+    def related_groups(
+        self, entry: Entry, traditional: bool = False
+    ) -> tuple[tuple[str, int | None, tuple[Entry, ...]], ...]:
+        related = self.related_entries(entry, traditional)
+        display = entry.traditional if traditional else entry.simplified
+        display_by_simplified = {
+            other.simplified: other.traditional if traditional else other.simplified
+            for other in related
+        }
+        chars = list(dict.fromkeys(display))
         primary_groups = []
         fallback_groups = []
         assigned = set()
@@ -156,24 +176,30 @@ class Dictionary:
             for related_index in (0, 1):
                 group = []
                 for other in related:
+                    other_display = display_by_simplified[other.simplified]
                     if other.simplified in assigned:
                         continue
                     if (
-                        len(other.simplified) > related_index
-                        and other.simplified[related_index] == char
+                        len(other_display) > related_index
+                        and other_display[related_index] == char
                     ):
                         group.append(other)
                         assigned.add(other.simplified)
                 if group:
-                    primary_groups.append((char, related_index, self._sort_entries(group)))
+                    primary_groups.append(
+                        (char, related_index, self._sort_entries(group, traditional))
+                    )
         for char in chars:
             group = [
                 other
                 for other in related
-                if other.simplified not in assigned and char in other.simplified
+                if other.simplified not in assigned
+                and char in display_by_simplified[other.simplified]
             ]
             if group:
-                fallback_groups.append((char, None, self._sort_entries(group)))
+                fallback_groups.append(
+                    (char, None, self._sort_entries(group, traditional))
+                )
                 assigned.update(other.simplified for other in group)
         return tuple(primary_groups + fallback_groups)
 

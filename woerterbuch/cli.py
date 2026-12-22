@@ -16,18 +16,29 @@ def hsk_label(level: str | None) -> str:
     return f"HSK {level.replace('-', '–')}"
 
 
-def format_entry(entry: Entry, related_groups=None) -> str:
+def _traditional_part_char(entry: Entry, char: str) -> str:
+    if len(entry.simplified) == len(entry.traditional):
+        for index, simplified_char in enumerate(entry.simplified):
+            if simplified_char == char:
+                return entry.traditional[index]
+    return char
+
+
+def format_entry(
+    entry: Entry, related_groups=None, traditional_mode: bool = False
+) -> str:
     level = f" — {hsk_label(entry.hsk_level)}" if entry.hsk_level else ""
+    primary = entry.traditional if traditional_mode else entry.simplified
+    secondary_label = "Vereinfacht" if traditional_mode else "Traditionell"
+    secondary = entry.simplified if traditional_mode else entry.traditional
     lines = [
-        f"{entry.simplified} ({entry.pinyin}){level}",
-        f"Traditionell: {entry.traditional}",
-        "",
-        "Wortart:",
+        f"{primary} ({entry.pinyin}){level}",
+        f"{secondary_label}: {secondary}",
     ]
     if entry.part_of_speech:
-        lines.append("- " + ", ".join(entry.part_of_speech))
+        lines.append(", ".join(entry.part_of_speech))
     else:
-        lines.append("- Keine Wortart verfügbar.")
+        lines.append("Keine Wortart verfügbar.")
     lines.extend(["", "Deutsche Übersetzungen:"])
     if entry.translations:
         lines.extend(f"- {translation}" for translation in entry.translations)
@@ -37,7 +48,8 @@ def format_entry(entry: Entry, related_groups=None) -> str:
     if entry.decomposition:
         for part in entry.decomposition:
             meaning = part.meaning or "Bedeutung nicht verfügbar"
-            lines.append(f"- {part.char}: {meaning}")
+            char = _traditional_part_char(entry, part.char) if traditional_mode else part.char
+            lines.append(f"- {char}: {meaning}")
     else:
         lines.append("- Keine Zerlegung verfügbar.")
     if related_groups is not None:
@@ -47,8 +59,9 @@ def format_entry(entry: Entry, related_groups=None) -> str:
             for _, _, group in related_groups:
                 for other in group:
                     translation = other.translations[0] if other.translations else ""
+                    word = other.traditional if traditional_mode else other.simplified
                     lines.append(
-                        f"{hsk_label(other.hsk_level)}\t{other.simplified}\t{other.pinyin}\t{translation}"
+                        f"{hsk_label(other.hsk_level)}\t{word}\t{other.pinyin}\t{translation}"
                     )
         else:
             lines.append("- Keine weiteren Wörter mit gleichen Zeichen.")

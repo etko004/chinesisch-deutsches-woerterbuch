@@ -10,10 +10,10 @@ Ein lokales Programm für chinesische Wörter mit Pinyin, Wortart, HSK-Level, de
 - Suche nach vereinfachter oder traditioneller chinesischer Schrift
 - Suche nach Pinyin, unabhängig von Groß- und Kleinschreibung
 - Wortart und HSK-Level in der Ausgabe
-- Chinesische Zeichen in KaiTi, Pinyin in Times New Roman und lateinische Texte in Garamond
+- Chinesische Zeichen in Segoe UI und drei Punkte größer, Pinyin in Times New Roman und lateinische Texte in Garamond
 - Deutsche Übersetzungen
 - Wortzerlegung mit der Bedeutung der einzelnen Zeichen
-- In der GUI klickbare Tabelle aller Korpuswörter mit gleichen Zeichen in einer Tabelle, nach Zeichenposition sortiert und mit HSK-Level, Pinyin und Übersetzung; das gemeinsame Zeichen ist fett
+- Rechte, klickbare Related-Tabelle mit HSK-Level, Pinyin und Übersetzung, kompakten Spalten, alternierenden hellblauen Zeilen und fett markiertem gemeinsamem Zeichen
 - Maschinell ergänzte Felder bleiben in `generated_fields` dokumentiert, werden aber nicht angezeigt
 
 ## Datenbank
@@ -40,9 +40,11 @@ Alternativ:
 python -m woerterbuch.gui
 ```
 
-Die Beispielbuttons zeigen `奇妙`, `糟糕`, `悲惨` und `柏林`. Alle Begriffe mit gleichen Zeichen stehen in einer gemeinsamen Tabelle mit den Spalten `HSK`, `Wort`, `Pinyin` und `Übersetzung`. Die Reihenfolge folgt der Position des gemeinsamen Zeichens: erst 1. Zeichen an 1. und 2. Stelle, dann 2. Zeichen an 1. und 2. Stelle; innerhalb jeder Positionsgruppe werden die Begriffe nach HSK-Level sortiert. Es gibt keine separaten Tabellen oder Zeichen-Zwischenüberschriften. Das gemeinsame Zeichen ist fett. Ein Klick auf einen Begriff in der Tabelle oder in der scrollbaren Liste öffnet dessen Wörterbucheintrag. Beim Darüberfahren erscheint ein Hand-Cursor.
+Die Beispielbuttons zeigen `奇妙`, `糟糕`, `悲惨` und `柏林`. Der linke Bereich zeigt den Wörterbucheintrag; die rechte Seite enthält ausschließlich die scrollbare Related-Tabelle mit den Spalten `HSK`, `Wort`, `Pinyin` und `Übersetzung`. Die Spaltenabstände sind kompakt, jede zweite Datenzeile ist hellblau und das gemeinsame Zeichen ist fett. Ein Klick auf einen Begriff in der rechten Tabelle öffnet dessen Wörterbucheintrag. Die Wortart steht ohne zusätzliches Label `Wortart:` direkt unter dem traditionellen Zeichen.
 
-Mit **Strg +** (auch **Strg +=** oder Plus auf dem Ziffernblock) und **Strg −** (auch Minus auf dem Ziffernblock) kann die Schrift der Oberfläche größer oder kleiner gestellt werden. Die Schriftarten bleiben dabei erhalten: KaiTi für chinesische Zeichen, Times New Roman für Pinyin und Garamond für lateinische Texte.
+Oben rechts schaltet `Standard simplified` und `Standard traditional` die gesamte Anzeige zwischen vereinfachter und traditioneller chinesischer Schrift um. Links neben dem Titel befindet sich das Orca-Icon.
+
+Mit **Strg +** (auch **Strg +=** oder Plus auf dem Ziffernblock) und **Strg −** (auch Minus auf dem Ziffernblock) kann die Schrift der Oberfläche größer oder kleiner gestellt werden. Die Schriftarten bleiben dabei erhalten: Segoe UI mit drei Punkten Zusatzgröße für chinesische Zeichen, Times New Roman für Pinyin und Garamond für lateinische Texte.
 
 ## Desktop-Shortcut unter Windows
 
@@ -105,7 +107,7 @@ python -m unittest discover -s tests -v
 
 - `woerterbuch/`: Python-Paket, Kommandozeilenprogramm und grafische Oberfläche
 - `start-woerterbuch.bat` und `create-desktop-shortcut.ps1`: Windows-Start und Desktop-Shortcut
-- `assets/orca.ico` und `assets/orca.png`: eigene Orcas-Grafik für den Desktop-Shortcut
+- `assets/orca.ico` und `assets/orca.png`: eigene Orcas-Grafik für Desktop-Shortcut und App-Kopf
 - `data/words.json`: vollständige HSK-3.0-Wörterbuchdaten plus Zusatz-Eintrag für `柏林`
 - `data/SOURCES.md`: Quellen und Qualitätshinweise
 - `data/LICENSE`: Lizenztext der kompilierten Datenbank
