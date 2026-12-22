@@ -57,6 +57,17 @@ class DictionaryTests(unittest.TestCase):
         self.assertEqual([part.char for part in entry.decomposition], ["你", "好"])
         self.assertTrue(all(part.meaning for part in entry.decomposition))
 
+    def test_guan_decomposition_uses_viewing_meaning(self) -> None:
+        parts = [
+            part
+            for entry in self.dictionary.entries
+            for part in entry.decomposition
+            if part.char == "观"
+        ]
+        self.assertTrue(parts)
+        for part in parts:
+            self.assertEqual(part.meaning, "ansehen, betrachten, beobachten")
+
     def test_related_groups_are_separated_by_character(self) -> None:
         entry = self.dictionary.lookup("你好")
         groups = self.dictionary.related_groups(entry)
