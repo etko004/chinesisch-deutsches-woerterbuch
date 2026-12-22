@@ -20,6 +20,21 @@ LATIN_FONT = "Garamond"
 PINYIN_FONT = "Times New Roman"
 CHINESE_FONT = "Segoe UI"
 CHINESE_SIZE_BONUS = 3
+
+BACKGROUND = "#f4f6f8"
+SURFACE = "#ffffff"
+SOFT_SURFACE = "#f8fafc"
+TEXT_COLOR = "#172033"
+MUTED_COLOR = "#667085"
+ACCENT = "#175d6b"
+ACCENT_DARK = "#103f4b"
+ACCENT_SOFT = "#e8f2f4"
+ACCENT_HOVER = "#dcecef"
+BORDER = "#dfe5ea"
+SUGGESTION_BG = "#e8f1f8"
+RELATED_EVEN = "#f0f6fa"
+ERROR = "#b42318"
+
 TEXT_FAMILIES = {
     "latin": LATIN_FONT,
     "pinyin": PINYIN_FONT,
@@ -53,14 +68,15 @@ class DictionaryApp:
     def __init__(self, root: tk.Tk) -> None:
         self.root = root
         self.root.title("Chinesisch-deutsches Wörterbuch")
-        self.root.geometry("1100x720")
-        self.root.minsize(820, 520)
-        self.root.configure(bg="#f4f6fb")
+        self.root.geometry("1160x740")
+        self.root.minsize(860, 540)
+        self.root.configure(bg=BACKGROUND)
         self.dictionary = Dictionary.from_file(DEFAULT_DATA_PATH)
         self.traditional_mode = False
         self.current_entry: Entry | None = None
         self._examples_visible = True
         self._zoom_step = 0
+        self._fonts: list[tkfont.Font] = []
         self._zoom_fonts: list[tuple[tkfont.Font, int]] = []
         self._zoom_tabs = (70, 150, 250)
         self._build_ui()
@@ -74,6 +90,7 @@ class DictionaryApp:
         zoomable: bool = False,
     ) -> tkfont.Font:
         font = tkfont.Font(family=family, size=size, weight=weight, slant=slant)
+        self._fonts.append(font)
         if zoomable:
             self._zoom_fonts.append((font, size))
         return font
@@ -161,6 +178,7 @@ class DictionaryApp:
         return entry.traditional if self.traditional_mode else entry.simplified
 
     def _build_ui(self) -> None:
+        entry_count = f"{len(self.dictionary):,}".replace(",", ".")
         self._text_font_tags = {}
         for style_name, (size, weight, slant) in TEXT_STYLE_SPECS.items():
             for family_name, family in TEXT_FAMILIES.items():
@@ -171,21 +189,68 @@ class DictionaryApp:
         style = ttk.Style(self.root)
         if "clam" in style.theme_names():
             style.theme_use("clam")
-        style.configure("TButton", font=self._font(11), padding=8)
+        style.configure(
+            "TButton",
+            font=self._font(11),
+            padding=(12, 8),
+            background=SURFACE,
+            foreground=TEXT_COLOR,
+            bordercolor=BORDER,
+            lightcolor=BORDER,
+            darkcolor=BORDER,
+        )
+        style.map(
+            "TButton",
+            background=[("active", ACCENT_SOFT), ("pressed", ACCENT_SOFT)],
+            foreground=[("disabled", MUTED_COLOR)],
+        )
+        style.configure(
+            "Accent.TButton",
+            font=self._font(11, "bold"),
+            padding=(18, 10),
+            background=ACCENT,
+            foreground=SURFACE,
+            bordercolor=ACCENT,
+            lightcolor=ACCENT,
+            darkcolor=ACCENT,
+        )
+        style.map(
+            "Accent.TButton",
+            background=[("active", ACCENT_DARK), ("pressed", ACCENT_DARK)],
+            foreground=[("active", SURFACE), ("pressed", SURFACE)],
+        )
         style.configure(
             "Chinese.TButton",
-            font=self._font(11 + CHINESE_SIZE_BONUS, family=CHINESE_FONT, zoomable=True),
-            padding=8,
+            font=self._font(12, family=CHINESE_FONT, zoomable=True),
+            padding=(14, 8),
+            background=ACCENT_SOFT,
+            foreground=ACCENT_DARK,
+            bordercolor=BORDER,
+            lightcolor=BORDER,
+            darkcolor=BORDER,
+        )
+        style.map(
+            "Chinese.TButton",
+            background=[("active", ACCENT_HOVER), ("pressed", ACCENT_HOVER)],
         )
         style.configure(
             "Script.TButton",
-            font=self._font(11 + CHINESE_SIZE_BONUS, family=CHINESE_FONT),
-            padding=8,
+            font=self._font(14, family=CHINESE_FONT),
+            padding=(12, 8),
+            background=ACCENT_SOFT,
+            foreground=ACCENT_DARK,
+            bordercolor=BORDER,
+            lightcolor=BORDER,
+            darkcolor=BORDER,
+        )
+        style.map(
+            "Script.TButton",
+            background=[("active", ACCENT_HOVER), ("pressed", ACCENT_HOVER)],
         )
 
-        container = tk.Frame(self.root, bg="#f4f6fb", padx=24, pady=24)
+        container = tk.Frame(self.root, bg=BACKGROUND, padx=28, pady=26)
         container.pack(fill="both", expand=True)
-        header = tk.Frame(container, bg="#f4f6fb")
+        header = tk.Frame(container, bg=BACKGROUND)
         header.pack(fill="x")
         header.columnconfigure(0, weight=1)
         header.columnconfigure(1, weight=0)
@@ -200,39 +265,48 @@ class DictionaryApp:
             except (OSError, tk.TclError):
                 self.orca_image = None
 
-        title_row = tk.Frame(header, bg="#f4f6fb")
-        title_row.grid(row=0, column=0, sticky="w")
+        tk.Label(
+            header,
+            text="CHINESISCH  ·  DEUTSCH",
+            font=self._font(9, "bold"),
+            fg=ACCENT,
+            bg=BACKGROUND,
+        ).grid(row=0, column=0, sticky="w")
+        title_row = tk.Frame(header, bg=BACKGROUND)
+        title_row.grid(row=1, column=0, sticky="w", pady=(5, 0))
         if self.orca_image is not None:
+            icon_tile = tk.Frame(title_row, bg=ACCENT_SOFT, padx=8, pady=6)
+            icon_tile.pack(side="left", padx=(0, 12))
             tk.Label(
-                title_row,
+                icon_tile,
                 image=self.orca_image,
-                bg="#f4f6fb",
+                bg=ACCENT_SOFT,
                 bd=0,
                 highlightthickness=0,
-            ).pack(side="left", padx=(0, 10))
+            ).pack()
         tk.Label(
             title_row,
             text="Chinesisch-deutsches Wörterbuch",
-            font=self._font(22, "bold"),
-            fg="#1d4ed8",
-            bg="#f4f6fb",
+            font=self._font(24, "bold"),
+            fg=ACCENT_DARK,
+            bg=BACKGROUND,
         ).pack(side="left")
         tk.Label(
             header,
-            text=f"HSK 3.0 · {len(self.dictionary)} Einträge · Wortart, Pinyin und Zerlegung",
+            text=f"HSK 3.0  ·  {entry_count} Einträge  ·  Pinyin, Wortart und Zerlegung",
             font=self._font(11),
-            fg="#64748b",
-            bg="#f4f6fb",
-        ).grid(row=1, column=0, sticky="w", pady=(4, 0))
+            fg=MUTED_COLOR,
+            bg=BACKGROUND,
+        ).grid(row=2, column=0, sticky="w", pady=(6, 0))
 
-        mode_frame = tk.Frame(header, bg="#f4f6fb")
-        mode_frame.grid(row=0, column=1, rowspan=2, sticky="e")
+        mode_frame = tk.Frame(header, bg=BACKGROUND)
+        mode_frame.grid(row=0, column=1, rowspan=3, sticky="e")
         tk.Label(
             mode_frame,
-            text="Schrift:",
+            text="Schrift",
             font=self._font(10),
-            fg="#64748b",
-            bg="#f4f6fb",
+            fg=MUTED_COLOR,
+            bg=BACKGROUND,
         ).pack(side="left", padx=(0, 6))
         self.script_button = ttk.Button(
             mode_frame,
@@ -242,8 +316,16 @@ class DictionaryApp:
         )
         self.script_button.pack(side="left")
 
-        search_frame = ttk.Frame(container)
-        search_frame.pack(fill="x", pady=(20, 12))
+        tk.Frame(container, bg=BORDER, height=1).pack(fill="x", pady=(18, 0))
+        search_frame = tk.Frame(
+            container,
+            bg=SURFACE,
+            highlightbackground=BORDER,
+            highlightthickness=1,
+            padx=12,
+            pady=12,
+        )
+        search_frame.pack(fill="x", pady=(16, 12))
         self.search_frame = search_frame
         self.search_var = tk.StringVar()
         self.search_entry = tk.Entry(
@@ -251,28 +333,37 @@ class DictionaryApp:
             textvariable=self.search_var,
             font=(LATIN_FONT, 24),
             relief="flat",
-            bg="white",
-            fg="#1f2937",
-            insertbackground="#1f2937",
-            highlightthickness=1,
-            highlightbackground="#d1d5db",
+            bg=SURFACE,
+            fg=TEXT_COLOR,
+            insertbackground=ACCENT,
+            selectbackground=ACCENT_SOFT,
+            selectforeground=TEXT_COLOR,
+            highlightthickness=0,
         )
         self.search_entry.pack(side="left", fill="x", expand=True)
         self.search_entry.bind("<Return>", lambda _: self.search())
         self.search_entry.bind("<KeyRelease>", self._on_search_key_release)
-        ttk.Button(search_frame, text="Suchen", command=self.search).pack(
-            side="left", padx=(10, 0)
-        )
+        ttk.Button(
+            search_frame,
+            text="Suchen",
+            style="Accent.TButton",
+            command=self.search,
+        ).pack(side="left", padx=(10, 0))
 
         self.suggestions = tk.Text(
             container,
             height=1,
             wrap="none",
             relief="flat",
-            bg="#dbeafe",
-            fg="#1f2937",
-            padx=8,
-            pady=4,
+            bg=SUGGESTION_BG,
+            fg=TEXT_COLOR,
+            padx=10,
+            pady=6,
+            highlightthickness=1,
+            highlightbackground=BORDER,
+            selectbackground=ACCENT_SOFT,
+            selectforeground=TEXT_COLOR,
+            cursor="hand2",
             font=self._font(
                 TEXT_STYLE_SPECS["suggestion"][0] + CHINESE_SIZE_BONUS,
                 zoomable=True,
@@ -290,8 +381,8 @@ class DictionaryApp:
             height=2,
             wrap="word",
             relief="flat",
-            bg="#f4f6fb",
-            fg="#1f2937",
+            bg=BACKGROUND,
+            fg=TEXT_COLOR,
             padx=0,
             pady=0,
             font=self._font(11, zoomable=True),
@@ -302,18 +393,25 @@ class DictionaryApp:
         self.online_links.bind("<Motion>", self._set_online_link_cursor)
         self.online_link_urls = {}
         self._rebuild_online_links()
-        self.online_links.pack(fill="x", pady=(0, 8))
+        self.online_links.pack(fill="x", pady=(0, 10))
 
-        self.examples_frame = ttk.Frame(container)
+        self.examples_frame = tk.Frame(
+            container,
+            bg=SOFT_SURFACE,
+            highlightbackground=BORDER,
+            highlightthickness=1,
+            padx=12,
+            pady=10,
+        )
         examples = self.examples_frame
         examples.pack(fill="x", pady=(0, 16))
         tk.Label(
             examples,
-            text="Beispiele:",
-            font=self._font(10, zoomable=True),
-            fg="#64748b",
-            bg="#f4f6fb",
-        ).pack(side="left")
+            text="Beispiele",
+            font=self._font(10, "bold", zoomable=True),
+            fg=MUTED_COLOR,
+            bg=SOFT_SURFACE,
+        ).pack(side="left", padx=(0, 4))
         self.example_entries = []
         self.example_buttons = []
         for word in ("奇妙", "糟糕", "海", "虎鲸"):
@@ -330,17 +428,32 @@ class DictionaryApp:
             button.pack(side="left", padx=(8, 0))
             self.example_buttons.append((button, entry))
 
-        content = tk.Frame(container, bg="#f4f6fb")
+        content = tk.Frame(container, bg=BACKGROUND)
         self.content_frame = content
         content.pack(fill="both", expand=True)
         content.columnconfigure(0, weight=1)
         content.columnconfigure(1, weight=0)
         content.rowconfigure(0, weight=1)
-        left_frame = tk.Frame(content, bg="white")
+        left_frame = tk.Frame(
+            content,
+            bg=SURFACE,
+            highlightbackground=BORDER,
+            highlightthickness=1,
+            padx=12,
+            pady=12,
+        )
         left_frame.grid(row=0, column=0, sticky="nsew")
         left_frame.rowconfigure(0, weight=1)
         left_frame.columnconfigure(0, weight=1)
-        right_frame = tk.Frame(content, bg="#f4f6fb", width=430)
+        right_frame = tk.Frame(
+            content,
+            bg=SURFACE,
+            width=430,
+            highlightbackground=BORDER,
+            highlightthickness=1,
+            padx=12,
+            pady=12,
+        )
         self.right_frame = right_frame
         right_frame.grid(row=0, column=1, sticky="nsew", padx=(16, 0))
         right_frame.grid_propagate(False)
@@ -349,10 +462,14 @@ class DictionaryApp:
             left_frame,
             wrap="word",
             relief="flat",
-            bg="white",
-            fg="#1f2937",
-            padx=18,
-            pady=18,
+            bg=SURFACE,
+            fg=TEXT_COLOR,
+            padx=8,
+            pady=8,
+            insertbackground=ACCENT,
+            selectbackground=ACCENT_SOFT,
+            selectforeground=TEXT_COLOR,
+            highlightthickness=0,
             font=self._font(11, zoomable=True),
         )
         self.result.grid(row=0, column=0, sticky="nsew")
@@ -360,6 +477,12 @@ class DictionaryApp:
             left_frame,
             orient="vertical",
             command=self.result.yview,
+            bg=SOFT_SURFACE,
+            activebackground=ACCENT_SOFT,
+            troughcolor=BACKGROUND,
+            borderwidth=0,
+            highlightthickness=0,
+            width=10,
         )
         self.result.configure(yscrollcommand=self.result_scrollbar.set)
         self._result_scrollbar_visible = False
@@ -369,25 +492,25 @@ class DictionaryApp:
         )
         self.result.configure(tabs=self._zoom_tabs)
         self.result.tag_configure(
-            "title", foreground="#1d4ed8", spacing3=8
+            "title", foreground=ACCENT_DARK, spacing3=10
         )
         self.result.tag_configure(
-            "subtitle", foreground="#64748b", spacing3=12
+            "subtitle", foreground=MUTED_COLOR, spacing3=14
         )
         self.result.tag_configure(
             "section",
-            foreground="#0f172a",
-            spacing1=12,
-            spacing3=4,
+            foreground=ACCENT,
+            spacing1=18,
+            spacing3=6,
         )
         self.result.tag_configure(
-            "body", foreground="#1f2937", spacing3=4
+            "body", foreground=TEXT_COLOR, spacing3=5
         )
         self.result.tag_configure(
-            "note", foreground="#92400e", spacing1=12
+            "note", foreground=MUTED_COLOR, spacing1=14
         )
         self.result.tag_configure(
-            "error", foreground="#b91c1c", spacing1=20
+            "error", foreground=ERROR, spacing1=20
         )
         self._configure_text_fonts(self.result)
 
@@ -395,11 +518,11 @@ class DictionaryApp:
             right_frame,
             text="Wörter mit gleichen Zeichen (zum Öffnen anklicken):",
             font=self._font(10, zoomable=True),
-            fg="#64748b",
-            bg="#f4f6fb",
+            fg=MUTED_COLOR,
+            bg=SURFACE,
         )
-        self.related_label.pack(fill="x", pady=(0, 4))
-        related_frame = tk.Frame(right_frame, bg="#f4f6fb")
+        self.related_label.pack(fill="x", pady=(0, 8))
+        related_frame = tk.Frame(right_frame, bg=SURFACE)
         related_frame.pack(fill="both", expand=True)
         self.related_list = tk.Text(
             related_frame,
@@ -407,16 +530,26 @@ class DictionaryApp:
             wrap="none",
             font=self._font(11, zoomable=True),
             relief="flat",
-            bg="white",
-            fg="#1f2937",
-            padx=4,
-            pady=4,
+            bg=SURFACE,
+            fg=TEXT_COLOR,
+            padx=6,
+            pady=6,
+            insertbackground=ACCENT,
+            selectbackground=ACCENT_SOFT,
+            selectforeground=TEXT_COLOR,
+            highlightthickness=0,
         )
         self.related_list.pack(side="left", fill="both", expand=True)
         related_scrollbar = tk.Scrollbar(
             related_frame,
             orient="vertical",
             command=self.related_list.yview,
+            bg=SOFT_SURFACE,
+            activebackground=ACCENT_SOFT,
+            troughcolor=BACKGROUND,
+            borderwidth=0,
+            highlightthickness=0,
+            width=10,
         )
         related_scrollbar.pack(side="right", fill="y")
         self.related_list.configure(yscrollcommand=related_scrollbar.set)
@@ -424,24 +557,25 @@ class DictionaryApp:
         self._configure_text_fonts(self.related_list)
         self.related_list.tag_configure(
             "table_header",
-            foreground="#0f172a",
-            background="#e2e8f0",
-            spacing1=8,
-            spacing3=4,
+            foreground=ACCENT_DARK,
+            background=ACCENT_SOFT,
+            spacing1=10,
+            spacing3=6,
         )
-        self.related_list.tag_configure("related_even", background="#dbeafe")
+        self.related_list.tag_configure("related_even", background=RELATED_EVEN)
         self.related_list.bind("<Button-1>", self._open_related)
         self.related_list.bind("<Motion>", self._set_related_list_cursor)
         self.related_list.bind("<Return>", self._open_related_key)
 
-        footer = tk.Frame(container, bg="#f4f6fb")
-        footer.pack(fill="x", pady=(12, 0))
+        footer = tk.Frame(container, bg=BACKGROUND)
+        footer.pack(fill="x", pady=(16, 0))
+        tk.Frame(footer, bg=BORDER, height=1).pack(fill="x", pady=(0, 12))
         self.status = tk.Label(
             footer,
-            text=f"{len(self.dictionary)} Einträge · HSK 3.0",
+            text=f"{entry_count} Einträge · HSK 3.0",
             font=self._font(9, zoomable=True),
-            fg="#64748b",
-            bg="#f4f6fb",
+            fg=MUTED_COLOR,
+            bg=BACKGROUND,
             anchor="center",
         )
         self.status.pack(fill="x")
@@ -449,15 +583,15 @@ class DictionaryApp:
             footer,
             text="Made in Berlin",
             font=self._font(8),
-            fg="#64748b",
-            bg="#f4f6fb",
+            fg=MUTED_COLOR,
+            bg=BACKGROUND,
         ).pack(fill="x", pady=(4, 0))
         tk.Label(
             footer,
             text="Fehler entdeckt? Schreib mir: etko@tuta.com",
             font=self._font(8),
-            fg="#64748b",
-            bg="#f4f6fb",
+            fg=ACCENT,
+            bg=BACKGROUND,
         ).pack(fill="x")
         for widget in (
             self.root,
@@ -666,9 +800,10 @@ class DictionaryApp:
             for (style, _family), (_, font) in self._text_font_tags.items()
             if style == "suggestion"
         )
+        padding = int(self.suggestions.cget("pady")) * 2 + 4
         height = max(
             self.suggestions.winfo_reqheight(),
-            len(self.suggestion_tags) * line_height + 8,
+            len(self.suggestion_tags) * line_height + padding,
         )
         self.suggestions.place(
             x=x,
@@ -727,7 +862,7 @@ class DictionaryApp:
                 self.online_links.insert("end", "  |  ", ("font_body_latin",))
             tag = f"online_{key}"
             self.online_link_urls[tag] = url
-            self.online_links.tag_configure(tag, foreground="#1d4ed8")
+            self.online_links.tag_configure(tag, foreground=ACCENT, underline=True)
             self.online_links.insert("end", label, (tag, "font_body_latin"))
         self.online_links.configure(state="disabled")
 
