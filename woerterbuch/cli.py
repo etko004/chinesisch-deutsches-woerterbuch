@@ -43,13 +43,12 @@ def format_entry(entry: Entry, related_groups=None) -> str:
     if related_groups is not None:
         lines.extend(["", "Wörter mit gleichen Zeichen:"])
         if related_groups:
-            lines.append("Wort\tPinyin\tÜbersetzung\tHSK")
-            for char, _, group in related_groups:
-                lines.append(char)
+            lines.append("HSK\tWort\tPinyin\tÜbersetzung")
+            for _, _, group in related_groups:
                 for other in group:
                     translation = other.translations[0] if other.translations else ""
                     lines.append(
-                        f"{other.simplified}\t{other.pinyin}\t{translation}\t{hsk_label(other.hsk_level)}"
+                        f"{hsk_label(other.hsk_level)}\t{other.simplified}\t{other.pinyin}\t{translation}"
                     )
         else:
             lines.append("- Keine weiteren Wörter mit gleichen Zeichen.")

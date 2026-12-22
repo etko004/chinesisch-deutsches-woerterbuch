@@ -135,13 +135,6 @@ class DictionaryApp:
             spacing3=4,
         )
         self.result.tag_configure(
-            "related_group",
-            font=("Segoe UI", 12, "bold"),
-            foreground="#1d4ed8",
-            spacing1=8,
-            spacing3=4,
-        )
-        self.result.tag_configure(
             "related_bold",
             font=("Segoe UI", 11, "bold"),
         )
@@ -225,14 +218,12 @@ class DictionaryApp:
         self.result.configure(state="disabled")
         self.related_list.delete(0, "end")
         self.related_entries = []
-        for char, _, group in self.dictionary.related_groups(entry):
-            self.related_list.insert("end", char)
-            self.related_entries.append(None)
+        for _, _, group in self.dictionary.related_groups(entry):
             for other in group:
                 translation = other.translations[0] if other.translations else ""
                 self.related_list.insert(
                     "end",
-                    f"{other.simplified}  {other.pinyin}  {translation}  {hsk_label(other.hsk_level)}",
+                    f"{hsk_label(other.hsk_level)}  {other.simplified}  {other.pinyin}  {translation}",
                 )
                 self.related_entries.append(other)
 
@@ -242,15 +233,14 @@ class DictionaryApp:
         if not groups:
             self.result.insert("end", "- Keine weiteren Wörter mit gleichen Zeichen.\n", "body")
             return
-        self._insert_related_row(("Wort", "Pinyin", "Übersetzung", "HSK"), "table_header")
+        self._insert_related_row(("HSK", "Wort", "Pinyin", "Übersetzung"), "table_header")
         for char, related_index, group in groups:
-            self.result.insert("end", char + "\n", "related_group")
             for other in group:
                 tag = f"related_{len(self.related_tags)}"
                 self.related_tags[tag] = other
                 translation = other.translations[0] if other.translations else ""
                 self._insert_related_row(
-                    (other.simplified, other.pinyin, translation, hsk_label(other.hsk_level)),
+                    (hsk_label(other.hsk_level), other.simplified, other.pinyin, translation),
                     tag,
                     char,
                     related_index,
@@ -263,19 +253,19 @@ class DictionaryApp:
         related_char: str | None = None,
         related_index: int | None = None,
     ) -> None:
-        word = values[0]
+        level, word, pinyin, translation = values
+        row_tags = ("table_header",) if tag == "table_header" else (tag,)
+        self.result.insert("end", level, row_tags)
+        self.result.insert("end", "\t", row_tags)
         for index, char in enumerate(word):
             is_related = related_char is not None and char == related_char and (
                 related_index is None or index == related_index
             )
-            tags = (tag, "related_bold") if is_related else (tag,)
-            if tag == "table_header":
-                tags = ("table_header",)
+            tags = (tag, "related_bold") if is_related and tag != "table_header" else row_tags
             self.result.insert("end", char, tags)
-        for value in values[1:]:
-            tags = ("table_header",) if tag == "table_header" else (tag,)
-            self.result.insert("end", "\t" + value, tags)
-        self.result.insert("end", "\n", tags)
+        for value in (pinyin, translation):
+            self.result.insert("end", "\t" + value, row_tags)
+        self.result.insert("end", "\n", row_tags)
 
     def _open_text_related(self, event) -> None:
         index = self.result.index(f"@{event.x},{event.y}")
