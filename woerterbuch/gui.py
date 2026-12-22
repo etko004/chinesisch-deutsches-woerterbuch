@@ -248,7 +248,7 @@ class DictionaryApp:
         self.search_entry = tk.Entry(
             search_frame,
             textvariable=self.search_var,
-            font=(LATIN_FONT, 64),
+            font=(LATIN_FONT, 24),
             relief="flat",
             bg="white",
             fg="#1f2937",
