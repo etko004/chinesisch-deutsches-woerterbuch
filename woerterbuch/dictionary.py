@@ -229,14 +229,38 @@ class Dictionary:
     def related_entries(
         self, entry: Entry, traditional: bool = False
     ) -> tuple[Entry, ...]:
-        display = entry.traditional if traditional else entry.simplified
-        char_index = self._traditional_char_index if traditional else self._char_index
+        display = entry.simplified
+        char_index = self._char_index
         related = {}
         for char in set(display):
             for other in char_index.get(char, []):
                 if other.simplified != entry.simplified:
                     related[other.simplified] = other
         return self._sort_entries(related.values(), traditional)
+
+    @staticmethod
+    def _traditional_group_char(
+        char: str, related_index: int | None, entry: Entry, group: tuple[Entry, ...]
+    ) -> str:
+        candidates = []
+        for other in (entry, *group):
+            if len(other.simplified) != len(other.traditional):
+                continue
+            if related_index is None:
+                for index, simplified_char in enumerate(other.simplified):
+                    if simplified_char == char:
+                        candidates.append(other.traditional[index])
+            elif (
+                related_index < len(other.simplified)
+                and other.simplified[related_index] == char
+            ):
+                candidates.append(other.traditional[related_index])
+        if not candidates:
+            return char
+        counts = {}
+        for candidate in candidates:
+            counts[candidate] = counts.get(candidate, 0) + 1
+        return max(counts, key=counts.get)
 
     def related_groups(
         self, entry: Entry, traditional: bool = False
@@ -280,6 +304,47 @@ class Dictionary:
                     (char, None, self._sort_entries(group, traditional))
                 )
                 assigned.update(other.simplified for other in group)
+        if traditional and len(assigned) < len(related):
+            simplified_chars = list(dict.fromkeys(entry.simplified))
+            for char in simplified_chars:
+                for related_index in (0, 1):
+                    group = tuple(
+                        other
+                        for other in related
+                        if other.simplified not in assigned
+                        and len(other.simplified) > related_index
+                        and other.simplified[related_index] == char
+                    )
+                    if group:
+                        display_char = self._traditional_group_char(
+                            char, related_index, entry, group
+                        )
+                        fallback_groups.append(
+                            (
+                                display_char,
+                                related_index,
+                                self._sort_entries(group, traditional),
+                            )
+                        )
+                        assigned.update(other.simplified for other in group)
+            for char in simplified_chars:
+                group = tuple(
+                    other
+                    for other in related
+                    if other.simplified not in assigned and char in other.simplified
+                )
+                if group:
+                    display_char = self._traditional_group_char(
+                        char, None, entry, group
+                    )
+                    fallback_groups.append(
+                        (
+                            display_char,
+                            None,
+                            self._sort_entries(group, traditional),
+                        )
+                    )
+                    assigned.update(other.simplified for other in group)
         return tuple(primary_groups + fallback_groups)
 
     def __len__(self) -> int:

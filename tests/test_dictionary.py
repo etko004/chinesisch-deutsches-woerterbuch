@@ -128,6 +128,27 @@ class DictionaryTests(unittest.TestCase):
                 if position is not None:
                     self.assertEqual(other.traditional[position], char)
 
+    def test_traditional_related_groups_do_not_lose_entries(self) -> None:
+        for word in ("后", "家", "和", "听", "时", "词", "面包"):
+            entry = self.dictionary.lookup(word)
+            simplified = {
+                other.simplified
+                for other in self.dictionary.related_entries(entry, traditional=False)
+            }
+            traditional = {
+                other.simplified
+                for other in self.dictionary.related_entries(entry, traditional=True)
+            }
+            self.assertEqual(simplified, traditional, word)
+            grouped = {
+                other.simplified
+                for _, _, group in self.dictionary.related_groups(
+                    entry, traditional=True
+                )
+                for other in group
+            }
+            self.assertEqual(traditional, grouped, word)
+
     def test_tone_free_pinyin_and_german_search(self) -> None:
         self.assertEqual(self.dictionary.lookup("nihao").simplified, "你好")
         self.assertEqual(self.dictionary.lookup("ni hao").simplified, "你好")
