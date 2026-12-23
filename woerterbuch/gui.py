@@ -467,13 +467,29 @@ class DictionaryApp:
             except (OSError, tk.TclError):
                 self.orca_image = None
 
+        header_left = tk.Frame(header, bg=BACKGROUND)
+        header_left.grid(row=0, column=0, sticky="w")
+        self.back_button = ttk.Button(
+            header_left,
+            text="←",
+            width=3,
+            command=self.go_back,
+        )
+        self.back_button.pack(side="left", padx=(0, 4))
+        self.forward_button = ttk.Button(
+            header_left,
+            text="→",
+            width=3,
+            command=self.go_forward,
+        )
+        self.forward_button.pack(side="left", padx=(0, 12))
         tk.Label(
-            header,
+            header_left,
             text="CHINESISCH  ·  DEUTSCH",
             font=self._font(9, "bold"),
             fg=ACCENT,
             bg=BACKGROUND,
-        ).grid(row=0, column=0, sticky="w")
+        ).pack(side="left")
         title_row = tk.Frame(header, bg=BACKGROUND)
         title_row.grid(row=1, column=0, sticky="w", pady=(5, 0))
         if self.orca_image is not None:
@@ -503,20 +519,6 @@ class DictionaryApp:
 
         mode_frame = tk.Frame(header, bg=BACKGROUND)
         mode_frame.grid(row=0, column=1, rowspan=3, sticky="e")
-        self.back_button = ttk.Button(
-            mode_frame,
-            text="←",
-            width=3,
-            command=self.go_back,
-        )
-        self.back_button.pack(side="left", padx=(0, 4))
-        self.forward_button = ttk.Button(
-            mode_frame,
-            text="→",
-            width=3,
-            command=self.go_forward,
-        )
-        self.forward_button.pack(side="left", padx=(0, 12))
         self.hsk_list_button = ttk.Button(
             mode_frame,
             text="HSK-Listen",
@@ -582,38 +584,6 @@ class DictionaryApp:
         self.search_icon.pack(side="left", padx=(10, 0))
         self.search_icon.bind("<Button-1>", lambda _: self.search())
         self.search_icon.bind("<Return>", lambda _: self.search())
-
-        sentence_row = tk.Frame(search_frame, bg=SURFACE)
-        sentence_row.pack(fill="x", pady=(10, 0))
-        tk.Label(
-            sentence_row,
-            text="Satz:",
-            font=self._font(11, "bold"),
-            fg=MUTED_COLOR,
-            bg=SURFACE,
-        ).pack(side="left", padx=(0, 8))
-        self.sentence_var = tk.StringVar()
-        self.sentence_entry = tk.Entry(
-            sentence_row,
-            textvariable=self.sentence_var,
-            font=self._font(14, family=CHINESE_FONT, zoomable=True),
-            relief="flat",
-            bg=SOFT_SURFACE,
-            fg=TEXT_COLOR,
-            insertbackground=ACCENT,
-            selectbackground=ACCENT_SOFT,
-            selectforeground=TEXT_COLOR,
-            highlightthickness=1,
-            highlightbackground=BORDER,
-        )
-        self.sentence_entry.pack(side="left", fill="x", expand=True, padx=(0, 8))
-        self.sentence_entry.bind("<Return>", lambda _: self.translate_sentence())
-        self.sentence_button = ttk.Button(
-            sentence_row,
-            text="Übersetzen",
-            command=self.translate_sentence,
-        )
-        self.sentence_button.pack(side="left")
 
         self.suggestions = tk.Text(
             container,
@@ -888,7 +858,6 @@ class DictionaryApp:
         for widget in (
             self.root,
             self.search_entry,
-            self.sentence_entry,
             self.script_button,
             self.suggestions,
             self.online_links,
@@ -965,7 +934,7 @@ class DictionaryApp:
             self.search_var.set(self._entry_word(value))
             self._show_entry(value, record_history=False)
         else:
-            self.sentence_var.set(value)
+            self.search_var.set(value)
             self._show_sentence(value, record_history=False)
         self._update_navigation_buttons()
 
@@ -999,8 +968,9 @@ class DictionaryApp:
     def _show_welcome(self) -> None:
         examples = ", ".join(self._entry_word(entry) for entry in self.example_entries)
         self._replace_result(
-            "Gib ein chinesisches Wort oder Pinyin ein.\n\n"
+            "Gib ein Wort, Pinyin oder einen chinesischen Satz ein.\n\n"
             f"Beispiele: {examples}.\n\n"
+            "Sätze werden automatisch mit ihren Wortübersetzungen angezeigt.\n"
             "Die Datenbank enthält HSK-3.0-Wörter der Stufen 1–6 und 7–9.",
             "body",
         )
@@ -1010,14 +980,7 @@ class DictionaryApp:
         self._replace_result(message, "error")
 
     def translate_sentence(self) -> None:
-        sentence = self.sentence_var.get().strip()
-        if not sentence:
-            self._show_error("Bitte gib einen chinesischen Satz ein.")
-            return
-        if not any(_is_chinese_character(char) for char in sentence):
-            self._show_error("Bitte gib einen Satz mit chinesischen Zeichen ein.")
-            return
-        self._show_sentence(sentence)
+        self.search()
 
     def _sentence_display_text(self, token: SentenceToken) -> str:
         if token.entry is not None:
@@ -1245,6 +1208,9 @@ class DictionaryApp:
 
     def _update_suggestions(self) -> None:
         query = self.search_var.get().strip()
+        if self.dictionary.is_sentence(query):
+            self._hide_suggestions()
+            return
         if len(query) < 2 and not any(_is_chinese_character(char) for char in query):
             self._hide_suggestions()
             return
@@ -1804,7 +1770,10 @@ class DictionaryApp:
     def search(self) -> None:
         query = self.search_var.get().strip()
         if not query:
-            self._show_error("Bitte gib ein chinesisches Wort oder Pinyin ein.")
+            self._show_error("Bitte gib ein Wort, Pinyin oder einen chinesischen Satz ein.")
+            return
+        if self.dictionary.is_sentence(query):
+            self._show_sentence(query)
             return
         entry = self.dictionary.lookup(query)
         if entry is None:

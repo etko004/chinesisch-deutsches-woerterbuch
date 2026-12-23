@@ -90,6 +90,25 @@ class DictionaryTests(unittest.TestCase):
         self.assertTrue(any(not token.is_word and token.text == "，" for token in tokens))
         self.assertEqual(dictionary.segment_sentence(""), ())
 
+    def test_sentence_detection_distinguishes_words_and_sentences(self) -> None:
+        dictionary = Dictionary(
+            (
+                Entry("我", "我", "wǒ", (), ("ich",), ()),
+                Entry("爱", "愛", "ài", (), ("lieben",), ()),
+                Entry("北京", "北京", "běi jīng", (), ("Peking",), ()),
+                Entry("北京大学", "北京大学", "běi jīng dà xué", (), ("Peking University",), ()),
+                Entry("你好", "你好", "nǐ hǎo", (), ("Hallo",), ()),
+            )
+        )
+        self.assertFalse(dictionary.is_sentence("北京大学"))
+        self.assertFalse(dictionary.is_sentence("你好"))
+        self.assertFalse(dictionary.is_sentence("nihao"))
+        self.assertFalse(dictionary.is_sentence("龘"))
+        self.assertTrue(dictionary.is_sentence("我爱北京"))
+        self.assertTrue(dictionary.is_sentence("我愛北京。"))
+        self.assertTrue(dictionary.is_sentence("hello 北京"))
+        self.assertTrue(dictionary.is_sentence("龘龘"))
+
     def test_hsk_vocabulary_levels_are_available(self) -> None:
         levels = ("1", "2", "3", "4", "5", "6", "7-9")
         total = 0

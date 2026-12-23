@@ -239,12 +239,25 @@ class Dictionary:
         scored.sort(key=lambda item: item[:3])
         return tuple(item[3] for item in scored[:limit])
 
+    def lookup_exact(self, query: str) -> Entry | None:
+        return self._index.get(query.strip().casefold())
+
     def lookup(self, query: str) -> Entry | None:
-        entry = self._index.get(query.strip().casefold())
+        entry = self.lookup_exact(query)
         if entry is not None:
             return entry
         matches = self.search(query, limit=1)
         return matches[0] if matches else None
+
+    def is_sentence(self, query: str) -> bool:
+        query = query.strip()
+        if not query or not any(_is_chinese_character(char) for char in query):
+            return False
+        if self.lookup_exact(query) is not None:
+            return False
+        tokens = self.segment_sentence(query)
+        words = [token for token in tokens if token.is_word]
+        return len(words) > 1 or any(not token.is_word for token in tokens)
 
     def segment_sentence(self, sentence: str) -> tuple[SentenceToken, ...]:
         tokens = []
