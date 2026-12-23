@@ -90,6 +90,45 @@ class DictionaryTests(unittest.TestCase):
         self.assertTrue(any(not token.is_word and token.text == "，" for token in tokens))
         self.assertEqual(dictionary.segment_sentence(""), ())
 
+    def test_sentence_alternatives_include_overlapping_words(self) -> None:
+        dictionary = Dictionary(
+            tuple(
+                Entry(word, word, pinyin, (), (translation,), ())
+                for word, pinyin, translation in (
+                    ("他", "tā", "er"),
+                    ("好", "hǎo", "gut"),
+                    ("好奇", "hào qí", "neugierig"),
+                    ("奇", "qí", "sonderbar"),
+                    ("奇妙", "qí miào", "wunderbar"),
+                    ("妙", "miào", "wunderbar"),
+                    ("啊", "a", "ah"),
+                )
+            )
+        )
+        sentence = "他好奇妙啊"
+        alternatives = dictionary.segment_sentence_alternatives(sentence)
+        word_paths = [
+            [token.text for token in alternative if token.is_word]
+            for alternative in alternatives
+        ]
+        self.assertEqual(
+            word_paths,
+            [
+                ["他", "好奇", "妙", "啊"],
+                ["他", "好", "奇妙", "啊"],
+                ["他", "好", "奇", "妙", "啊"],
+            ],
+        )
+        self.assertTrue(
+            all(
+                "".join(token.text for token in alternative) == sentence
+                for alternative in alternatives
+            )
+        )
+        self.assertEqual(
+            len(dictionary.segment_sentence_alternatives(sentence, limit=2)), 2
+        )
+
     def test_sentence_detection_distinguishes_words_and_sentences(self) -> None:
         dictionary = Dictionary(
             (

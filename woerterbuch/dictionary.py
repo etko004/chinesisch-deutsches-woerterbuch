@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 
 DEFAULT_DATA_PATH = Path(__file__).resolve().parent.parent / "data" / "words.json"
+SENTENCE_ALTERNATIVE_LIMIT = 100
 
 
 def _normalize_pinyin(value: str) -> str:
@@ -260,46 +261,70 @@ class Dictionary:
         return len(words) > 1 or any(not token.is_word for token in tokens)
 
     def segment_sentence(self, sentence: str) -> tuple[SentenceToken, ...]:
-        tokens = []
-        position = 0
-        while position < len(sentence):
+        alternatives = self.segment_sentence_alternatives(sentence, limit=1)
+        return alternatives[0] if alternatives else ()
+
+    def segment_sentence_alternatives(
+        self, sentence: str, limit: int = SENTENCE_ALTERNATIVE_LIMIT
+    ) -> tuple[tuple[SentenceToken, ...], ...]:
+        if not sentence or limit <= 0:
+            return ()
+        alternatives = []
+        stack = [(0, ())]
+        while stack and len(alternatives) < limit:
+            position, path = stack.pop()
+            if position == len(sentence):
+                alternatives.append(path)
+                continue
+            candidates = []
             if not _is_chinese_character(sentence[position]):
                 end = position + 1
                 while end < len(sentence) and not _is_chinese_character(sentence[end]):
                     end += 1
-                tokens.append(
-                    SentenceToken(sentence[position:end], None, position, end, False)
+                candidates.append(
+                    (
+                        end,
+                        SentenceToken(
+                            sentence[position:end], None, position, end, False
+                        ),
+                    )
                 )
-                position = end
-                continue
-
-            end_limit = position
-            while (
-                end_limit < len(sentence)
-                and end_limit < position + self._max_word_length
-                and _is_chinese_character(sentence[end_limit])
-            ):
-                end_limit += 1
-            match = None
-            for end in range(end_limit, position, -1):
-                candidate = sentence[position:end]
-                entry = self._index.get(candidate.casefold())
-                if entry is not None and candidate in (
-                    entry.simplified,
-                    entry.traditional,
-                ):
-                    match = (end, entry)
-                    break
-            if match is None:
-                end = position + 1
-                entry = None
             else:
-                end, entry = match
-            tokens.append(
-                SentenceToken(sentence[position:end], entry, position, end, True)
-            )
-            position = end
-        return tuple(tokens)
+                end_limit = position
+                while (
+                    end_limit < len(sentence)
+                    and end_limit < position + self._max_word_length
+                    and _is_chinese_character(sentence[end_limit])
+                ):
+                    end_limit += 1
+                for end in range(end_limit, position, -1):
+                    candidate = sentence[position:end]
+                    entry = self._index.get(candidate.casefold())
+                    if entry is not None and candidate in (
+                        entry.simplified,
+                        entry.traditional,
+                    ):
+                        candidates.append(
+                            (
+                                end,
+                                SentenceToken(
+                                    candidate, entry, position, end, True
+                                ),
+                            )
+                        )
+                if not candidates:
+                    end = position + 1
+                    candidates.append(
+                        (
+                            end,
+                            SentenceToken(
+                                sentence[position:end], None, position, end, True
+                            ),
+                        )
+                    )
+            for end, token in reversed(candidates):
+                stack.append((end, path + (token,)))
+        return tuple(alternatives)
 
     @staticmethod
     def _level_key(entry: Entry) -> int:

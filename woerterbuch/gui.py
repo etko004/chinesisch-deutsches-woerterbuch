@@ -14,7 +14,13 @@ except ImportError as error:
     raise SystemExit(f"Grafische Oberfläche nicht verfügbar: {error}") from error
 
 from .cli import format_entry, hsk_label, tocfl_label
-from .dictionary import DEFAULT_DATA_PATH, Dictionary, Entry, SentenceToken
+from .dictionary import (
+    DEFAULT_DATA_PATH,
+    SENTENCE_ALTERNATIVE_LIMIT,
+    Dictionary,
+    Entry,
+    SentenceToken,
+)
 
 
 LATIN_FONT = "Garamond"
@@ -476,13 +482,6 @@ class DictionaryApp:
             command=self.go_back,
         )
         self.back_button.pack(side="left", padx=(0, 4))
-        self.forward_button = ttk.Button(
-            header_left,
-            text="→",
-            width=3,
-            command=self.go_forward,
-        )
-        self.forward_button.pack(side="left", padx=(0, 12))
         tk.Label(
             header_left,
             text="CHINESISCH  ·  DEUTSCH",
@@ -872,6 +871,7 @@ class DictionaryApp:
                 "<Configure>",
                 lambda _event: self.root.after_idle(self._position_suggestions),
             )
+        self.root.bind_all("<Control-z>", self.go_back)
         self.root.bind("<Alt-Left>", self.go_back)
         self.root.bind("<Alt-Right>", self.go_forward)
         self.search_entry.focus_set()
@@ -902,12 +902,6 @@ class DictionaryApp:
             return
         self.back_button.configure(
             state="normal" if self._history_index > 0 else "disabled"
-        )
-        self.forward_button.configure(
-            state="normal"
-            if self._history_index >= 0
-            and self._history_index + 1 < len(self._view_history)
-            else "disabled"
         )
 
     def _record_view(self, kind: str, value: object) -> None:
@@ -1018,7 +1012,10 @@ class DictionaryApp:
     def _show_sentence(self, sentence: str, *, record_history: bool = True) -> None:
         if record_history:
             self._record_view("sentence", sentence)
-        tokens = self.dictionary.segment_sentence(sentence)
+        alternatives = self.dictionary.segment_sentence_alternatives(
+            sentence, limit=SENTENCE_ALTERNATIVE_LIMIT
+        )
+        tokens = alternatives[0] if alternatives else ()
         self._replace_result("", "body")
         self._sentence_view_visible = True
         self._sentence_source = sentence
@@ -1057,6 +1054,66 @@ class DictionaryApp:
         for index, token in enumerate(tokens):
             if token.is_word:
                 self._insert_sentence_table_row(token, index)
+        if len(alternatives) > 1:
+            self.result.insert("end", "\n\n", ("font_body_latin",))
+            self._insert_styled_text(
+                self.result,
+                "Weitere mögliche Wortzerlegungen:",
+                ("section",),
+                "section",
+            )
+            for alternative_index, alternative in enumerate(
+                alternatives[1:], start=2
+            ):
+                self.result.insert("end", "\n", ("font_body_latin",))
+                self._insert_styled_text(
+                    self.result, f"{alternative_index}. ", ("body",), "body"
+                )
+                for token_index, token in enumerate(alternative):
+                    if token.is_word:
+                        tag = (
+                            f"sentence_alternative_{alternative_index}_"
+                            f"token_{token_index}"
+                        )
+                        self._sentence_word_tags[tag] = token
+                        if token.entry is None:
+                            self.result.tag_configure(tag, foreground=MUTED_COLOR)
+                            translation = "Nicht im Wörterbuch"
+                        else:
+                            self.result.tag_configure(
+                                tag, foreground=ACCENT, underline=True
+                            )
+                            translation = "; ".join(token.entry.translations)
+                            if not translation:
+                                translation = "Keine Übersetzung verfügbar"
+                        self._insert_styled_text(
+                            self.result,
+                            self._sentence_display_text(token),
+                            (tag,),
+                            "body",
+                        )
+                        self._insert_styled_text(
+                            self.result,
+                            f" ({translation})",
+                            ("note",),
+                            "note",
+                        )
+                    else:
+                        self._insert_styled_text(
+                            self.result, token.text, ("body",), "body"
+                        )
+                    if token_index < len(alternative) - 1:
+                        self._insert_styled_text(
+                            self.result, " · ", ("body",), "body"
+                        )
+            if len(alternatives) >= SENTENCE_ALTERNATIVE_LIMIT:
+                self.result.insert("end", "\n\n", ("font_body_latin",))
+                self._insert_styled_text(
+                    self.result,
+                    f"Maximal {SENTENCE_ALTERNATIVE_LIMIT} Lesarten werden angezeigt.",
+                    ("note",),
+                    "note",
+                )
         self.result.configure(state="disabled")
         self._rebuild_online_links()
         self.root.after_idle(self._update_result_scrollbar)
