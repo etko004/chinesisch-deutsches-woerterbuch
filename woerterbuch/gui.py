@@ -12,7 +12,7 @@ try:
 except ImportError as error:
     raise SystemExit(f"Grafische Oberfläche nicht verfügbar: {error}") from error
 
-from .cli import format_entry, hsk_label
+from .cli import format_entry, hsk_label, tocfl_label
 from .dictionary import DEFAULT_DATA_PATH, Dictionary, Entry
 
 
@@ -23,6 +23,7 @@ PINYIN_FONT = "Times New Roman"
 CHINESE_FONT = "Microsoft YaHei"
 CHINESE_SIZE_BONUS = 3
 HSK_LEVELS = ("1", "2", "3", "4", "5", "6", "7-9")
+TOCFL_LEVELS = ("1", "2", "3", "4", "5", "6", "7")
 HSK_ROW_HEIGHT = 26
 
 BACKGROUND = "#f4f6f8"
@@ -112,6 +113,7 @@ class DictionaryApp:
         self._hsk_list_level = "1"
         self._hsk_zoom_step = 0
         self._hsk_zoom_fonts = []
+        self._vocabulary_kind = "hsk"
         self._build_ui()
 
     def _font(
@@ -425,6 +427,12 @@ class DictionaryApp:
             command=self._show_hsk_lists,
         )
         self.hsk_list_button.pack(side="left", padx=(0, 8))
+        self.tocfl_list_button = ttk.Button(
+            mode_frame,
+            text="TOCFL-Listen",
+            command=lambda: self._show_hsk_lists("tocfl"),
+        )
+        self.tocfl_list_button.pack(side="left", padx=(0, 8))
         self.script_button = ttk.Button(
             mode_frame,
             text="简",
@@ -1038,13 +1046,19 @@ class DictionaryApp:
         )
         self.contact.configure(cursor=cursor)
 
-    def _show_hsk_lists(self) -> None:
+    def _show_hsk_lists(self, kind: str = "hsk") -> None:
         if self._hsk_list_window is not None:
-            self._hsk_list_window.lift()
-            return
+            if self._vocabulary_kind == kind:
+                self._hsk_list_window.lift()
+                return
+            self._close_hsk_lists()
+        self._vocabulary_kind = kind
+        levels = HSK_LEVELS if kind == "hsk" else TOCFL_LEVELS
+        if self._hsk_list_level not in levels:
+            self._hsk_list_level = levels[0]
         window = tk.Toplevel(self.root)
         self._hsk_list_window = window
-        window.title("HSK-Vokabellisten")
+        window.title(f"{kind.upper()}-Vokabellisten")
         window.geometry("980x600")
         window.minsize(650, 400)
         window.configure(bg=BACKGROUND)
@@ -1070,7 +1084,7 @@ class DictionaryApp:
         level_selector = ttk.Combobox(
             filters,
             textvariable=level_var,
-            values=HSK_LEVELS,
+            values=levels,
             state="readonly",
             width=10,
             style="HskList.TCombobox",
@@ -1125,13 +1139,14 @@ class DictionaryApp:
         )
         tree = ttk.Treeview(
             list_frame,
-            columns=("word", "pinyin", "part_of_speech", "translation"),
+            columns=("level", "word", "pinyin", "part_of_speech", "translation"),
             show="headings",
             selectmode="browse",
             style="HskList.Treeview",
         )
         self._hsk_list_tree = tree
         for column, heading, width in (
+            ("level", "Level", 110),
             ("word", "Wort", 150),
             ("pinyin", "Pinyin", 180),
             ("part_of_speech", "Wortart", 130),
@@ -1184,6 +1199,16 @@ class DictionaryApp:
         self._update_hsk_part_of_speech_choices()
         self._update_hsk_list()
 
+    def _vocabulary_level_label(self, entry: Entry) -> str:
+        if self._vocabulary_kind == "tocfl":
+            return tocfl_label(entry.tocfl_level)
+        return hsk_label(entry.hsk_level)
+
+    def _vocabulary_entries(self, level: str, part_of_speech: str | None = None):
+        if self._vocabulary_kind == "tocfl":
+            return self.dictionary.tocfl_entries(level, part_of_speech)
+        return self.dictionary.hsk_entries(level, part_of_speech)
+
     def _update_hsk_part_of_speech_choices(self) -> None:
         if (
             self._hsk_part_of_speech_selector is None
@@ -1191,7 +1216,7 @@ class DictionaryApp:
             or self._hsk_part_of_speech_var is None
         ):
             return
-        entries = self.dictionary.hsk_entries(self._hsk_list_level_var.get())
+        entries = self._vocabulary_entries(self._hsk_list_level_var.get())
         parts = sorted({part for entry in entries for part in entry.part_of_speech})
         values = ["Alle"]
         if any(not entry.part_of_speech for entry in entries):
@@ -1211,13 +1236,14 @@ class DictionaryApp:
         level = self._hsk_list_level_var.get()
         part_filter = self._hsk_part_of_speech_var.get()
         self._hsk_list_level = level
-        entries = self.dictionary.hsk_entries(level, part_filter)
+        entries = self._vocabulary_entries(level, part_filter)
         self._hsk_list_entries = entries
         children = self._hsk_list_tree.get_children()
         if children:
             self._hsk_list_tree.delete(*children)
         for index, entry in enumerate(entries):
             values = (
+                self._vocabulary_level_label(entry),
                 self._entry_word(entry),
                 entry.pinyin,
                 ", ".join(entry.part_of_speech) or "—",

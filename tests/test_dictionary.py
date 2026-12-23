@@ -45,6 +45,7 @@ class DictionaryTests(unittest.TestCase):
             self.assertIsInstance(entry.translations, tuple)
             self.assertIsInstance(entry.decomposition, tuple)
             self.assertIsNotNone(entry.hsk_level)
+            self.assertIsInstance(entry.tocfl_level, (str, type(None)))
 
     def test_hsk_vocabulary_levels_are_available(self) -> None:
         levels = ("1", "2", "3", "4", "5", "6", "7-9")
@@ -62,6 +63,22 @@ class DictionaryTests(unittest.TestCase):
         self.assertTrue(all("N" in entry.part_of_speech for entry in nouns))
         without_part = self.dictionary.hsk_entries("1", "Ohne Angabe")
         self.assertTrue(all(not entry.part_of_speech for entry in without_part))
+
+    def test_tocfl_levels_and_filters_are_available(self) -> None:
+        for level in ("1", "2", "3", "4", "5", "6", "7"):
+            entries = self.dictionary.tocfl_entries(level)
+            self.assertTrue(entries, level)
+            self.assertTrue(
+                all(level in entry.tocfl_level.split(",") for entry in entries),
+                level,
+            )
+        entry = self.dictionary.lookup("爱")
+        self.assertEqual(entry.tocfl_level, "2,5")
+        self.assertIn(entry, self.dictionary.tocfl_entries("2"))
+        self.assertIn(entry, self.dictionary.tocfl_entries("5"))
+        nouns = self.dictionary.tocfl_entries("2", "N")
+        self.assertTrue(all("N" in item.part_of_speech for item in nouns))
+        self.assertIsNone(self.dictionary.lookup("直前").tocfl_level)
 
     def test_handedict_translations_are_complete(self) -> None:
         expected = {

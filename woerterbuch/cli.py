@@ -14,6 +14,12 @@ def hsk_label(level: str | None) -> str:
     return f"HSK {level.replace('-', '–')}"
 
 
+def tocfl_label(level: str | None) -> str:
+    if not level:
+        return ""
+    return f"TOCFL {level.replace(',', ', ')}"
+
+
 def _traditional_part_char(entry: Entry, char: str) -> str:
     if len(entry.simplified) == len(entry.traditional):
         for index, simplified_char in enumerate(entry.simplified):
@@ -25,8 +31,12 @@ def _traditional_part_char(entry: Entry, char: str) -> str:
 def format_entry(
     entry: Entry, related_groups=None, traditional_mode: bool = False
 ) -> str:
-    level_label = hsk_label(entry.hsk_level)
-    level = f" — {level_label}" if level_label else ""
+    labels = [
+        label
+        for label in (hsk_label(entry.hsk_level), tocfl_label(entry.tocfl_level))
+        if label
+    ]
+    level = f" — {' — '.join(labels)}" if labels else ""
     primary = entry.traditional if traditional_mode else entry.simplified
     secondary_label = "Vereinfacht" if traditional_mode else "Traditionell"
     secondary = entry.simplified if traditional_mode else entry.traditional

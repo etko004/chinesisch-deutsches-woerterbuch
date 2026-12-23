@@ -1,18 +1,18 @@
 # Chinesisch-deutsches Wörterbuch
 
-Ein lokales Programm für chinesische Wörter mit Pinyin, Wortart, HSK-Level, deutschen Übersetzungen, Zeichenzerlegung und Wörtern mit gleichen Zeichen.
+Ein lokales Programm für chinesische Wörter mit Pinyin, HSK- und TOCFL-Level, deutschen Übersetzungen, Zeichenzerlegung und Wörtern mit gleichen Zeichen.
 
 ## Funktionen
 
 - HSK-3.0-Datenbank mit 10.898 Einträgen, dem Zusatz-Eintrag `虎鲸` und 149.453 weiteren HanDeDict-Einträgen (insgesamt 160.352)
 - HSK-Stufen 1–6 sowie das gemeinsame Vokabularband 7–9
 - Grafische Oberfläche und Kommandozeilenprogramm
-- Option **HSK-Listen** zum tabellarischen Anzeigen und Filtern der Vokabeln der Stufen 1–6 und 7–9
+- Option **HSK-Listen** und **TOCFL-Listen** zum tabellarischen Anzeigen und Filtern der Vokabeln
 - Ruhige, hochwertige Oberfläche mit weißen Karten, dezentem Türkis-Akzent und klarer Typografie
 - Suche nach vereinfachter oder traditioneller chinesischer Schrift
 - Suche nach Pinyin mit oder ohne Tonzeichen
 - Automatische, hellblaue Vorschläge unter der Suchzeile, deren Höhe sich an die Anzahl der Treffer anpasst
-- Wortart und HSK-Level in der Ausgabe
+- Wortart sowie HSK- und TOCFL-Level in der Ausgabe
 - Chinesische Zeichen in Microsoft YaHei und drei Punkte größer, Pinyin in Times New Roman und lateinische Texte in Garamond; die Überschrift links oben verwendet Special Elite
 - Deutsche Übersetzungen, einschließlich aller verfügbaren HanDeDict-Bedeutungen für sicher zugeordnete Einträge; zusätzliche HanDeDict-Wörter erhalten kein HSK-Label
 - Wortzerlegung mit der Bedeutung der einzelnen Zeichen; bei Ein-Zeichen-Wörtern wird diese Sektion ausgelassen
@@ -49,9 +49,9 @@ Die Suchzeile verwendet eine deutlich größere Schrift in einer weißen Suchkar
 
 Die Sektion **Online-Wörterbücher** enthält klickbare Links zu LEO, PONS, NAVER und ZDIC. LEO und PONS verwenden ohne Suchbegriff keine Query und nach der Eingabe den URL-kodierten Suchbegriff. NAVER führt dauerhaft zu `https://english.dict.naver.com/english-chinese-dictionary/#/main`, ZDIC dauerhaft zu `https://zdic.net`.
 
-Über den Button **HSK-Listen** rechts oben kannst du die Vokabellisten der HSK-Stufen 1–6 und 7–9 öffnen. Die Tabelle zeigt Wort, Pinyin, Wortart und Übersetzung mit alternierenden Zeilen. Du kannst nach HSK-Stufe und Wortart filtern; ein Doppelklick oder Return öffnet den ausgewählten Eintrag. Die Liste verwendet dieselbe vereinfachte oder traditionelle Anzeige wie das Hauptfenster.
+Über die Buttons **HSK-Listen** und **TOCFL-Listen** rechts oben kannst du die Vokabellisten öffnen. HSK umfasst die Stufen 1–6 und 7–9; TOCFL verwendet die sieben Levels 1–7 (Novice 1, Novice 2, A1, A2, B1, B2 und C1–C2). Die Tabelle zeigt Level, Wort, Pinyin, Wortart und Übersetzung mit alternierenden Zeilen. Du kannst nach Stufe und Wortart filtern; ein Doppelklick oder Return öffnet den ausgewählten Eintrag. Die Liste verwendet dieselbe vereinfachte oder traditionelle Anzeige wie das Hauptfenster. Nicht zugeordnete Wörter erhalten kein TOCFL-Label.
 
-Mit **Strg +** (auch **Strg +=** oder Plus auf dem Ziffernblock) und **Strg −** (auch Minus auf dem Ziffernblock) werden die Bereiche unter der Suchzeile größer oder kleiner. Im Fenster **HSK-Listen** wirken dieselben Tasten auf die Liste. Zusätzlich unterstützt die Anwendung **Strg+Mausrad** und **Strg+Button 4/5** für Trackpad-/Mausrad-Gesten. Kopfzeile und Suchzeile bleiben unverändert. Die Schriftarten bleiben dabei erhalten: Microsoft YaHei mit drei Punkten Zusatzgröße für chinesische Zeichen, Times New Roman für Pinyin und Garamond für lateinische Texte.
+Mit **Strg +** (auch **Strg +=** oder Plus auf dem Ziffernblock) und **Strg −** (auch Minus auf dem Ziffernblock) werden die Bereiche unter der Suchzeile größer oder kleiner. Im Fenster **HSK-/TOCFL-Listen** wirken dieselben Tasten auf die Liste. Zusätzlich unterstützt die Anwendung **Strg+Mausrad** und **Strg+Button 4/5** für Trackpad-/Mausrad-Gesten. Kopfzeile und Suchzeile bleiben unverändert. Die Schriftarten bleiben dabei erhalten: Microsoft YaHei mit drei Punkten Zusatzgröße für chinesische Zeichen, Times New Roman für Pinyin und Garamond für lateinische Texte.
 
 ## Desktop-Shortcut unter Windows
 
@@ -103,6 +103,7 @@ python -m woerterbuch "水" --data data/words.json
 - `traditional`: traditionelle chinesische Schrift
 - `pinyin`: Pinyin mit Tonzeichen
 - `hsk_level`: optional, zum Beispiel `1`, `7-9` oder `Zusatz`
+- `tocfl_level`: optional, zum Beispiel `1` bis `7`; mehrere Level werden durch Kommas getrennt, etwa `2,5`
 - `part_of_speech`: Liste der Wortarten, zum Beispiel `V`, `N`, `Adj`, `ZEW`, `Pron`, `Part`, `Konj`, `Prep`, `Interj` oder `Chengyu`
 - `translations`: Liste deutscher Übersetzungen
 - `decomposition`: Liste von Objekten mit `char` und `meaning`
@@ -121,7 +122,7 @@ python -m unittest discover -s tests -v
 - `woerterbuch/`: Python-Paket, Kommandozeilenprogramm und grafische Oberfläche
 - `start-woerterbuch.bat` und `create-desktop-shortcut.ps1`: Windows-Start und Desktop-Shortcut
 - `assets/orca.ico` und `assets/orca.png`: Orcas-Grafik für Desktop-Shortcut und App-Kopf; `assets/SpecialElite-Regular.ttf` mit Lizenz `assets/SpecialElite-LICENSE.txt`: Titelschrift
-- `data/words.json`: vollständige HSK-3.0-Wörterbuchdaten plus dem Zusatz-Eintrag `虎鲸`
+- `data/words.json`: vollständige HSK-3.0-Wörterbuchdaten, HanDeDict-Zusatz und TOCFL-Level
 - `data/SOURCES.md`: Quellen und Qualitätshinweise
 - `data/LICENSE`: Lizenztext der kompilierten Datenbank
 - `tests/`: Tests für Datenbank, Kommandozeilenprogramm und GUI-Parameter

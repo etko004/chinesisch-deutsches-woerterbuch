@@ -38,6 +38,7 @@ class Entry:
     decomposition: tuple[DecompositionPart, ...]
     hsk_level: str | None = None
     generated_fields: tuple[str, ...] = ()
+    tocfl_level: str | None = None
 
 
 def _text(value: Any, field: str, position: int) -> str:
@@ -80,6 +81,9 @@ def _parse_entry(value: Any, position: int) -> Entry:
     hsk_level = value.get("hsk_level")
     if hsk_level is not None:
         hsk_level = _text(hsk_level, "hsk_level", position)
+    tocfl_level = value.get("tocfl_level")
+    if tocfl_level is not None:
+        tocfl_level = _text(tocfl_level, "tocfl_level", position)
     generated_fields = value.get("generated_fields", [])
     if not isinstance(generated_fields, list):
         raise ValueError(f"Eintrag {position}: 'generated_fields' muss eine Liste sein.")
@@ -95,6 +99,7 @@ def _parse_entry(value: Any, position: int) -> Entry:
             _text(field, f"generated_fields[{index}]", position)
             for index, field in enumerate(generated_fields)
         ),
+        tocfl_level=tocfl_level,
     )
 
 
@@ -158,12 +163,14 @@ class Dictionary:
     def entries(self) -> tuple[Entry, ...]:
         return self._entries
 
-    def hsk_entries(
-        self, level: str, part_of_speech: str | None = None
+    def _level_entries(
+        self, level: str, part_of_speech: str | None, attribute: str
     ) -> tuple[Entry, ...]:
         entries = []
         for entry in self._entries:
-            if entry.hsk_level != level:
+            value = getattr(entry, attribute)
+            levels = {part.strip() for part in value.split(",")} if value else set()
+            if level not in levels:
                 continue
             if part_of_speech == "Ohne Angabe":
                 if entry.part_of_speech:
@@ -174,6 +181,16 @@ class Dictionary:
                 continue
             entries.append(entry)
         return tuple(entries)
+
+    def hsk_entries(
+        self, level: str, part_of_speech: str | None = None
+    ) -> tuple[Entry, ...]:
+        return self._level_entries(level, part_of_speech, "hsk_level")
+
+    def tocfl_entries(
+        self, level: str, part_of_speech: str | None = None
+    ) -> tuple[Entry, ...]:
+        return self._level_entries(level, part_of_speech, "tocfl_level")
 
     def search(self, query: str, limit: int = 10) -> tuple[Entry, ...]:
         query = query.strip()

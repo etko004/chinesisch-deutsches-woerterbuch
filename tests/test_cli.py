@@ -2,7 +2,7 @@ import io
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 
-from woerterbuch.cli import build_parser, format_entry, hsk_label, main
+from woerterbuch.cli import build_parser, format_entry, hsk_label, main, tocfl_label
 from woerterbuch.dictionary import DecompositionPart, Entry
 
 
@@ -65,6 +65,22 @@ class CliTests(unittest.TestCase):
         self.assertNotIn("Zusatz", output)
         self.assertEqual(hsk_label("Zusatz"), "")
         self.assertEqual(hsk_label(None), "")
+
+    def test_tocfl_level_is_displayed(self) -> None:
+        entry = Entry(
+            simplified="测试",
+            traditional="測試",
+            pinyin="cè shì",
+            part_of_speech=("N",),
+            translations=("Test",),
+            decomposition=(),
+            hsk_level="1",
+            tocfl_level="2,5",
+        )
+        output = format_entry(entry)
+        self.assertIn("HSK 1 — TOCFL 2, 5", output)
+        self.assertEqual(tocfl_label("3"), "TOCFL 3")
+        self.assertEqual(tocfl_label(None), "")
 
     def test_generated_hint_is_not_shown(self) -> None:
         stdout = io.StringIO()
