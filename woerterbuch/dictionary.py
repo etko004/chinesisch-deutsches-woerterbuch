@@ -22,6 +22,17 @@ def _normalize_pinyin(value: str) -> str:
     return "".join(normalized)
 
 
+def _is_chinese_character(char: str) -> bool:
+    code = ord(char)
+    return (
+        code == 0x3007
+        or 0x3400 <= code <= 0x4DBF
+        or 0x4E00 <= code <= 0x9FFF
+        or 0xF900 <= code <= 0xFAFF
+        or 0x20000 <= code <= 0x2FA1F
+    )
+
+
 @dataclass(frozen=True)
 class DecompositionPart:
     char: str
@@ -39,6 +50,15 @@ class Entry:
     hsk_level: str | None = None
     generated_fields: tuple[str, ...] = ()
     tocfl_level: str | None = None
+
+
+@dataclass(frozen=True)
+class SentenceToken:
+    text: str
+    entry: Entry | None
+    start: int
+    end: int
+    is_word: bool
 
 
 def _text(value: Any, field: str, position: int) -> str:
@@ -106,6 +126,10 @@ def _parse_entry(value: Any, position: int) -> Entry:
 class Dictionary:
     def __init__(self, entries: tuple[Entry, ...]) -> None:
         self._entries = entries
+        self._max_word_length = max(
+            (max(len(entry.simplified), len(entry.traditional)) for entry in entries),
+            default=1,
+        )
         self._index: dict[str, Entry] = {}
         self._char_index: dict[str, list[Entry]] = {}
         self._traditional_char_index: dict[str, list[Entry]] = {}
@@ -221,6 +245,48 @@ class Dictionary:
             return entry
         matches = self.search(query, limit=1)
         return matches[0] if matches else None
+
+    def segment_sentence(self, sentence: str) -> tuple[SentenceToken, ...]:
+        tokens = []
+        position = 0
+        while position < len(sentence):
+            if not _is_chinese_character(sentence[position]):
+                end = position + 1
+                while end < len(sentence) and not _is_chinese_character(sentence[end]):
+                    end += 1
+                tokens.append(
+                    SentenceToken(sentence[position:end], None, position, end, False)
+                )
+                position = end
+                continue
+
+            end_limit = position
+            while (
+                end_limit < len(sentence)
+                and end_limit < position + self._max_word_length
+                and _is_chinese_character(sentence[end_limit])
+            ):
+                end_limit += 1
+            match = None
+            for end in range(end_limit, position, -1):
+                candidate = sentence[position:end]
+                entry = self._index.get(candidate.casefold())
+                if entry is not None and candidate in (
+                    entry.simplified,
+                    entry.traditional,
+                ):
+                    match = (end, entry)
+                    break
+            if match is None:
+                end = position + 1
+                entry = None
+            else:
+                end, entry = match
+            tokens.append(
+                SentenceToken(sentence[position:end], entry, position, end, True)
+            )
+            position = end
+        return tuple(tokens)
 
     @staticmethod
     def _level_key(entry: Entry) -> int:

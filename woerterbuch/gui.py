@@ -13,7 +13,7 @@ except ImportError as error:
     raise SystemExit(f"Grafische Oberfläche nicht verfügbar: {error}") from error
 
 from .cli import format_entry, hsk_label, tocfl_label
-from .dictionary import DEFAULT_DATA_PATH, Dictionary, Entry
+from .dictionary import DEFAULT_DATA_PATH, Dictionary, Entry, SentenceToken
 
 
 LATIN_FONT = "Garamond"
@@ -24,7 +24,8 @@ CHINESE_FONT = "Microsoft YaHei"
 CHINESE_SIZE_BONUS = 3
 HSK_LEVELS = ("1", "2", "3", "4", "5", "6", "7-9")
 TOCFL_LEVELS = ("1", "2", "3", "4", "5", "6", "7")
-HSK_ROW_HEIGHT = 26
+HSK_ROW_HEIGHT = 30
+VOCABULARY_PAGE_SIZE = 100
 
 BACKGROUND = "#f4f6f8"
 SURFACE = "#ffffff"
@@ -98,6 +99,11 @@ class DictionaryApp:
         self.dictionary = Dictionary.from_file(DEFAULT_DATA_PATH)
         self.traditional_mode = False
         self.current_entry: Entry | None = None
+        self._view_history: list[tuple[str, object]] = []
+        self._history_index = -1
+        self._sentence_view_visible = False
+        self._sentence_source = ""
+        self._sentence_word_tags: dict[str, SentenceToken] = {}
         self._examples_visible = True
         self._zoom_step = 0
         self._fonts: list[tkfont.Font] = []
@@ -114,6 +120,12 @@ class DictionaryApp:
         self._hsk_zoom_step = 0
         self._hsk_zoom_fonts = []
         self._vocabulary_kind = "hsk"
+        self._hsk_list_page = 0
+        self._hsk_list_visible_entries = []
+        self._hsk_list_page_var = None
+        self._hsk_list_prev_button = None
+        self._hsk_list_next_button = None
+        self._hsk_list_open_button = None
         self._build_ui()
 
     def _font(
@@ -421,6 +433,20 @@ class DictionaryApp:
 
         mode_frame = tk.Frame(header, bg=BACKGROUND)
         mode_frame.grid(row=0, column=1, rowspan=3, sticky="e")
+        self.back_button = ttk.Button(
+            mode_frame,
+            text="←",
+            width=3,
+            command=self.go_back,
+        )
+        self.back_button.pack(side="left", padx=(0, 4))
+        self.forward_button = ttk.Button(
+            mode_frame,
+            text="→",
+            width=3,
+            command=self.go_forward,
+        )
+        self.forward_button.pack(side="left", padx=(0, 12))
         self.hsk_list_button = ttk.Button(
             mode_frame,
             text="HSK-Listen",
@@ -452,9 +478,11 @@ class DictionaryApp:
         )
         search_frame.pack(fill="x", pady=(16, 12))
         self.search_frame = search_frame
+        search_row = tk.Frame(search_frame, bg=SURFACE)
+        search_row.pack(fill="x")
         self.search_var = tk.StringVar()
         self.search_entry = tk.Entry(
-            search_frame,
+            search_row,
             textvariable=self.search_var,
             font=(LATIN_FONT, 24),
             relief="flat",
@@ -469,7 +497,7 @@ class DictionaryApp:
         self.search_entry.bind("<Return>", lambda _: self.search())
         self.search_entry.bind("<KeyRelease>", self._on_search_key_release)
         self.search_icon = tk.Canvas(
-            search_frame,
+            search_row,
             width=28,
             height=28,
             highlightthickness=0,
@@ -484,6 +512,38 @@ class DictionaryApp:
         self.search_icon.pack(side="left", padx=(10, 0))
         self.search_icon.bind("<Button-1>", lambda _: self.search())
         self.search_icon.bind("<Return>", lambda _: self.search())
+
+        sentence_row = tk.Frame(search_frame, bg=SURFACE)
+        sentence_row.pack(fill="x", pady=(10, 0))
+        tk.Label(
+            sentence_row,
+            text="Satz:",
+            font=self._font(11, "bold"),
+            fg=MUTED_COLOR,
+            bg=SURFACE,
+        ).pack(side="left", padx=(0, 8))
+        self.sentence_var = tk.StringVar()
+        self.sentence_entry = tk.Entry(
+            sentence_row,
+            textvariable=self.sentence_var,
+            font=self._font(14, family=CHINESE_FONT, zoomable=True),
+            relief="flat",
+            bg=SOFT_SURFACE,
+            fg=TEXT_COLOR,
+            insertbackground=ACCENT,
+            selectbackground=ACCENT_SOFT,
+            selectforeground=TEXT_COLOR,
+            highlightthickness=1,
+            highlightbackground=BORDER,
+        )
+        self.sentence_entry.pack(side="left", fill="x", expand=True, padx=(0, 8))
+        self.sentence_entry.bind("<Return>", lambda _: self.translate_sentence())
+        self.sentence_button = ttk.Button(
+            sentence_row,
+            text="Übersetzen",
+            command=self.translate_sentence,
+        )
+        self.sentence_button.pack(side="left")
 
         self.suggestions = tk.Text(
             container,
@@ -626,6 +686,9 @@ class DictionaryApp:
             lambda _event: self.root.after_idle(self._update_result_scrollbar),
         )
         self.result.configure(tabs=self._zoom_tabs)
+        self.result.bind("<Button-1>", self._open_sentence_word)
+        self.result.bind("<Motion>", self._set_result_cursor)
+        self.result.bind("<Return>", self._open_sentence_word_key)
         self.result.tag_configure(
             "title", foreground=ACCENT_DARK, spacing3=10
         )
@@ -755,6 +818,7 @@ class DictionaryApp:
         for widget in (
             self.root,
             self.search_entry,
+            self.sentence_entry,
             self.script_button,
             self.suggestions,
             self.online_links,
@@ -768,8 +832,11 @@ class DictionaryApp:
                 "<Configure>",
                 lambda _event: self.root.after_idle(self._position_suggestions),
             )
+        self.root.bind("<Alt-Left>", self.go_back)
+        self.root.bind("<Alt-Right>", self.go_forward)
         self.search_entry.focus_set()
         self._show_welcome()
+        self._update_navigation_buttons()
 
     def _set_examples_visible(self, visible: bool) -> None:
         self._examples_visible = visible
@@ -790,8 +857,60 @@ class DictionaryApp:
             self.suggestions.place_forget()
             self._suggestions_visible = False
 
+    def _update_navigation_buttons(self) -> None:
+        if not hasattr(self, "back_button"):
+            return
+        self.back_button.configure(
+            state="normal" if self._history_index > 0 else "disabled"
+        )
+        self.forward_button.configure(
+            state="normal"
+            if self._history_index >= 0
+            and self._history_index + 1 < len(self._view_history)
+            else "disabled"
+        )
+
+    def _record_view(self, kind: str, value: object) -> None:
+        view = (kind, value)
+        current = (
+            self._view_history[self._history_index]
+            if self._history_index >= 0
+            else None
+        )
+        if current == view:
+            return
+        del self._view_history[self._history_index + 1 :]
+        self._view_history.append(view)
+        self._history_index = len(self._view_history) - 1
+        self._update_navigation_buttons()
+
+    def _navigate_history(self, direction: int) -> None:
+        target = self._history_index + direction
+        if target < 0 or target >= len(self._view_history):
+            return
+        self._history_index = target
+        kind, value = self._view_history[target]
+        if kind == "entry":
+            self.search_var.set(self._entry_word(value))
+            self._show_entry(value, record_history=False)
+        else:
+            self.sentence_var.set(value)
+            self._show_sentence(value, record_history=False)
+        self._update_navigation_buttons()
+
+    def go_back(self, _event=None) -> str:
+        self._navigate_history(-1)
+        return "break"
+
+    def go_forward(self, _event=None) -> str:
+        self._navigate_history(1)
+        return "break"
+
     def _replace_result(self, text: str, tag: str) -> None:
         self.current_entry = None
+        self._sentence_view_visible = False
+        self._sentence_source = ""
+        self._sentence_word_tags = {}
         self.result.configure(state="normal")
         self.result.delete("1.0", "end")
         self._insert_styled_text(self.result, text, (tag,), tag)
@@ -819,8 +938,139 @@ class DictionaryApp:
     def _show_error(self, message: str) -> None:
         self._replace_result(message, "error")
 
-    def _show_entry(self, entry: Entry) -> None:
+    def translate_sentence(self) -> None:
+        sentence = self.sentence_var.get().strip()
+        if not sentence:
+            self._show_error("Bitte gib einen chinesischen Satz ein.")
+            return
+        if not any(_is_chinese_character(char) for char in sentence):
+            self._show_error("Bitte gib einen Satz mit chinesischen Zeichen ein.")
+            return
+        self._show_sentence(sentence)
+
+    def _sentence_display_text(self, token: SentenceToken) -> str:
+        if token.entry is not None:
+            return self._entry_word(token.entry)
+        return token.text
+
+    def _insert_sentence_table_row(self, token: SentenceToken, index: int) -> None:
+        word_tag = f"sentence_row_{index}_word"
+        self._sentence_word_tags[word_tag] = token
+        if token.entry is None:
+            self.result.tag_configure(word_tag, foreground=MUTED_COLOR)
+        else:
+            self.result.tag_configure(word_tag, foreground=ACCENT, underline=True)
+        row_tags = ("sentence_even",) if index % 2 else ()
+        pinyin = token.entry.pinyin if token.entry is not None else "—"
+        translation = (
+            "; ".join(token.entry.translations)
+            if token.entry is not None and token.entry.translations
+            else "Nicht im Wörterbuch"
+        )
+        values = (self._sentence_display_text(token), pinyin, translation)
+        for column, value in enumerate(values):
+            tags = row_tags + ((word_tag,) if column == 0 else ())
+            self._insert_styled_text(
+                self.result,
+                value,
+                tags,
+                "body",
+                pinyin=column == 1,
+            )
+            if column < len(values) - 1:
+                self.result.insert("end", "\t", tags)
+        self.result.insert("end", "\n", row_tags)
+
+    def _show_sentence(self, sentence: str, *, record_history: bool = True) -> None:
+        if record_history:
+            self._record_view("sentence", sentence)
+        tokens = self.dictionary.segment_sentence(sentence)
+        self._replace_result("", "body")
+        self._sentence_view_visible = True
+        self._sentence_source = sentence
+        self.result.configure(state="normal")
+        self.result.tag_configure("sentence_even", background=SOFT_SURFACE)
+        self._insert_styled_text(self.result, "Satzübersetzung", ("title",), "title")
+        self.result.insert("end", "\n", ("font_body_latin",))
+        for index, token in enumerate(tokens):
+            if token.is_word:
+                tag = f"sentence_token_{index}"
+                self._sentence_word_tags[tag] = token
+                if token.entry is None:
+                    self.result.tag_configure(tag, foreground=MUTED_COLOR)
+                else:
+                    self.result.tag_configure(tag, foreground=ACCENT, underline=True)
+                tags = (tag,)
+            else:
+                tags = ("body",)
+            self._insert_styled_text(
+                self.result, self._sentence_display_text(token), tags, "body"
+            )
+        self.result.insert("end", "\n\n", ("font_body_latin",))
+        self._insert_styled_text(
+            self.result,
+            "Klicke auf ein Wort, um seinen Wörterbucheintrag zu öffnen.",
+            ("note",),
+            "note",
+        )
+        self.result.insert("end", "\n\n", ("font_body_latin",))
+        self._insert_styled_text(
+            self.result,
+            "Wort\tPinyin\tDeutsche Übersetzung\n",
+            ("table_header",),
+            "table_header",
+        )
+        for index, token in enumerate(tokens):
+            if token.is_word:
+                self._insert_sentence_table_row(token, index)
+        self.result.configure(state="disabled")
+        self._rebuild_online_links()
+        self.root.after_idle(self._update_result_scrollbar)
+        self._update_navigation_buttons()
+
+    def _open_sentence_word(self, event):
+        if not self._sentence_view_visible:
+            return None
+        index = self.result.index(f"@{event.x},{event.y}")
+        self._open_sentence_word_at(index)
+        return "break"
+
+    def _open_sentence_word_key(self, _event):
+        if not self._sentence_view_visible:
+            return None
+        line = self.result.index("insert").split(".")[0]
+        self._open_sentence_word_at(f"{line}.0")
+        return "break"
+
+    def _open_sentence_word_at(self, index: str) -> None:
+        for tag in self.result.tag_names(index):
+            token = self._sentence_word_tags.get(tag)
+            if token is None:
+                continue
+            if token.entry is None:
+                self._show_error(f"Kein Wörterbucheintrag für „{token.text}“ gefunden.")
+            else:
+                self.search_word(self._entry_word(token.entry))
+            return
+
+    def _set_result_cursor(self, event):
+        if not self._sentence_view_visible:
+            return None
+        index = self.result.index(f"@{event.x},{event.y}")
+        cursor = (
+            "hand2"
+            if any(tag in self._sentence_word_tags for tag in self.result.tag_names(index))
+            else "xterm"
+        )
+        self.result.configure(cursor=cursor)
+        return None
+
+    def _show_entry(self, entry: Entry, *, record_history: bool = True) -> None:
+        if record_history:
+            self._record_view("entry", entry)
         self.current_entry = entry
+        self._sentence_view_visible = False
+        self._sentence_word_tags = {}
         self._set_examples_visible(False)
         self._hide_suggestions()
         self.result.configure(state="normal")
@@ -877,6 +1127,7 @@ class DictionaryApp:
         self._set_related_visible(bool(groups))
         self._rebuild_online_links()
         self.root.after_idle(self._update_result_scrollbar)
+        self._update_navigation_buttons()
 
     def _insert_related_row(
         self,
@@ -1053,30 +1304,63 @@ class DictionaryApp:
                 return
             self._close_hsk_lists()
         self._vocabulary_kind = kind
+        self._hsk_list_page = 0
         levels = HSK_LEVELS if kind == "hsk" else TOCFL_LEVELS
         if self._hsk_list_level not in levels:
             self._hsk_list_level = levels[0]
         window = tk.Toplevel(self.root)
         self._hsk_list_window = window
         window.title(f"{kind.upper()}-Vokabellisten")
-        window.geometry("980x600")
-        window.minsize(650, 400)
+        window.geometry("1100x680")
+        window.minsize(760, 480)
         window.configure(bg=BACKGROUND)
         window.protocol("WM_DELETE_WINDOW", self._close_hsk_lists)
-        container = tk.Frame(window, bg=BACKGROUND, padx=16, pady=16)
+        container = tk.Frame(window, bg=BACKGROUND, padx=20, pady=18)
         container.pack(fill="both", expand=True)
         style = ttk.Style(window)
         style.configure("HskList.TCombobox", font=self._hsk_font(11))
+        style.configure(
+            "HskList.TButton",
+            font=self._hsk_font(10, "bold"),
+            padding=(8, 5),
+            background=SURFACE,
+            foreground=ACCENT_DARK,
+            bordercolor=BORDER,
+        )
+        heading = tk.Frame(container, bg=BACKGROUND)
+        heading.pack(fill="x", pady=(0, 14))
+        tk.Label(
+            heading,
+            text=f"{kind.upper()}-Vokabellisten",
+            font=self._hsk_font(18, "bold"),
+            fg=ACCENT_DARK,
+            bg=BACKGROUND,
+        ).pack(side="left")
+        tk.Label(
+            heading,
+            text="Doppelklick oder Return öffnet den ausgewählten Eintrag",
+            font=self._hsk_font(10),
+            fg=MUTED_COLOR,
+            bg=BACKGROUND,
+        ).pack(side="right")
 
-        filters = tk.Frame(container, bg=BACKGROUND)
+        filters = tk.Frame(
+            container,
+            bg=SURFACE,
+            highlightbackground=BORDER,
+            highlightthickness=1,
+            padx=12,
+            pady=12,
+        )
         filters.pack(fill="x", pady=(0, 12))
         filters.columnconfigure(1, weight=1)
         filters.columnconfigure(3, weight=1)
         tk.Label(
             filters,
-            text="HSK-Stufe:",
+            text=f"{kind.upper()}-Stufe:",
             font=self._hsk_font(10, "bold"),
-            bg=BACKGROUND,
+            fg=TEXT_COLOR,
+            bg=SURFACE,
         ).grid(row=0, column=0, sticky="w")
         level_var = tk.StringVar()
         level_var.set(self._hsk_list_level)
@@ -1095,7 +1379,8 @@ class DictionaryApp:
             filters,
             text="Wortart:",
             font=self._hsk_font(10, "bold"),
-            bg=BACKGROUND,
+            fg=TEXT_COLOR,
+            bg=SURFACE,
         ).grid(row=0, column=2, sticky="w")
         part_var = tk.StringVar()
         part_var.set("Alle")
@@ -1109,27 +1394,63 @@ class DictionaryApp:
         )
         self._hsk_part_of_speech_selector.grid(row=0, column=3, sticky="ew", padx=(4, 0))
         self._hsk_part_of_speech_selector.bind(
-            "<<ComboboxSelected>>", lambda _: self._update_hsk_list()
+            "<<ComboboxSelected>>", lambda _: self._change_hsk_part_of_speech()
         )
+        navigation = tk.Frame(container, bg=BACKGROUND)
+        navigation.pack(side="bottom", fill="x", pady=(10, 0))
         self._hsk_list_count_var = tk.StringVar()
         tk.Label(
-            container,
+            navigation,
             textvariable=self._hsk_list_count_var,
             font=self._hsk_font(10),
             fg=MUTED_COLOR,
             bg=BACKGROUND,
-        ).pack(side="bottom", anchor="e", pady=(8, 0))
+        ).pack(side="left")
+        self._hsk_list_page_var = tk.StringVar()
+        tk.Label(
+            navigation,
+            textvariable=self._hsk_list_page_var,
+            font=self._hsk_font(10, "bold"),
+            fg=ACCENT_DARK,
+            bg=BACKGROUND,
+        ).pack(side="left", padx=12)
+        self._hsk_list_next_button = ttk.Button(
+            navigation,
+            text="→",
+            width=4,
+            style="HskList.TButton",
+            command=lambda: self._change_hsk_page(1),
+        )
+        self._hsk_list_next_button.pack(side="right", padx=(4, 0))
+        self._hsk_list_prev_button = ttk.Button(
+            navigation,
+            text="←",
+            width=4,
+            style="HskList.TButton",
+            command=lambda: self._change_hsk_page(-1),
+        )
+        self._hsk_list_prev_button.pack(side="right", padx=(4, 0))
+        self._hsk_list_open_button = ttk.Button(
+            navigation,
+            text="Öffnen",
+            style="HskList.TButton",
+            command=self._open_hsk_list_entry,
+        )
+        self._hsk_list_open_button.pack(side="right", padx=(12, 0))
         list_frame = tk.Frame(container, bg=BACKGROUND)
         list_frame.pack(fill="both", expand=True)
         list_frame.rowconfigure(0, weight=1)
         list_frame.columnconfigure(0, weight=1)
         style.configure(
             "HskList.Treeview",
-            font=self._hsk_font(11, family=CHINESE_FONT),
+            font=self._hsk_font(12, family=CHINESE_FONT),
             rowheight=HSK_ROW_HEIGHT,
             background=SURFACE,
             fieldbackground=SURFACE,
             foreground=TEXT_COLOR,
+            selectbackground=ACCENT_SOFT,
+            selectforeground=ACCENT_DARK,
+            borderwidth=0,
         )
         style.configure(
             "HskList.Treeview.Heading",
@@ -1164,6 +1485,19 @@ class DictionaryApp:
         horizontal.grid(row=1, column=0, sticky="ew")
         tree.bind("<Double-1>", self._open_hsk_list_entry)
         tree.bind("<Return>", self._open_hsk_list_entry)
+        tree.bind("<Home>", lambda _: self._select_hsk_list_row(0))
+        tree.bind(
+            "<End>",
+            lambda _: self._select_hsk_list_row(len(self._hsk_list_visible_entries) - 1),
+        )
+        tree.bind(
+            "<Prior>",
+            lambda _: self._move_hsk_list_selection(-VOCABULARY_PAGE_SIZE),
+        )
+        tree.bind(
+            "<Next>",
+            lambda _: self._move_hsk_list_selection(VOCABULARY_PAGE_SIZE),
+        )
         self._update_hsk_part_of_speech_choices()
         self._update_hsk_list()
         for widget in (
@@ -1172,6 +1506,10 @@ class DictionaryApp:
             filters,
             level_selector,
             self._hsk_part_of_speech_selector,
+            navigation,
+            self._hsk_list_prev_button,
+            self._hsk_list_next_button,
+            self._hsk_list_open_button,
             tree,
             vertical,
             horizontal,
@@ -1185,18 +1523,28 @@ class DictionaryApp:
         self._hsk_list_window = None
         self._hsk_list_tree = None
         self._hsk_list_entries = []
+        self._hsk_list_visible_entries = []
         self._hsk_list_level_var = None
         self._hsk_part_of_speech_var = None
         self._hsk_part_of_speech_selector = None
         self._hsk_list_count_var = None
+        self._hsk_list_page_var = None
+        self._hsk_list_prev_button = None
+        self._hsk_list_next_button = None
+        self._hsk_list_open_button = None
         self._hsk_zoom_fonts.clear()
 
     def _change_hsk_level(self) -> None:
         if self._hsk_list_level_var is None or self._hsk_part_of_speech_var is None:
             return
         self._hsk_list_level = self._hsk_list_level_var.get()
+        self._hsk_list_page = 0
         self._hsk_part_of_speech_var.set("Alle")
         self._update_hsk_part_of_speech_choices()
+        self._update_hsk_list()
+
+    def _change_hsk_part_of_speech(self) -> None:
+        self._hsk_list_page = 0
         self._update_hsk_list()
 
     def _vocabulary_level_label(self, entry: Entry) -> str:
@@ -1226,6 +1574,46 @@ class DictionaryApp:
         if self._hsk_part_of_speech_var.get() not in values:
             self._hsk_part_of_speech_var.set("Alle")
 
+    def _change_hsk_page(self, direction: int) -> None:
+        if self._hsk_list_tree is None:
+            return
+        page_count = max(
+            1,
+            (len(self._hsk_list_entries) + VOCABULARY_PAGE_SIZE - 1)
+            // VOCABULARY_PAGE_SIZE,
+        )
+        self._hsk_list_page = max(
+            0, min(page_count - 1, self._hsk_list_page + direction)
+        )
+        self._update_hsk_list()
+
+    def _select_hsk_list_row(self, index: int) -> str:
+        if self._hsk_list_tree is None:
+            return "break"
+        children = self._hsk_list_tree.get_children()
+        if not children:
+            return "break"
+        index = max(0, min(index, len(children) - 1))
+        item = children[index]
+        self._hsk_list_tree.selection_set(item)
+        self._hsk_list_tree.focus(item)
+        self._hsk_list_tree.see(item)
+        return "break"
+
+    def _move_hsk_list_selection(self, direction: int) -> str:
+        if self._hsk_list_tree is None:
+            return "break"
+        children = self._hsk_list_tree.get_children()
+        if not children:
+            return "break"
+        selection = self._hsk_list_tree.selection()
+        if not selection:
+            return self._select_hsk_list_row(
+                0 if direction > 0 else len(children) - 1
+            )
+        current = self._hsk_list_tree.index(selection[0])
+        return self._select_hsk_list_row(current + direction)
+
     def _update_hsk_list(self) -> None:
         if (
             self._hsk_list_tree is None
@@ -1238,10 +1626,18 @@ class DictionaryApp:
         self._hsk_list_level = level
         entries = self._vocabulary_entries(level, part_filter)
         self._hsk_list_entries = entries
+        page_count = max(
+            1,
+            (len(entries) + VOCABULARY_PAGE_SIZE - 1) // VOCABULARY_PAGE_SIZE,
+        )
+        self._hsk_list_page = max(0, min(self._hsk_list_page, page_count - 1))
+        start = self._hsk_list_page * VOCABULARY_PAGE_SIZE
+        visible_entries = entries[start : start + VOCABULARY_PAGE_SIZE]
+        self._hsk_list_visible_entries = visible_entries
         children = self._hsk_list_tree.get_children()
         if children:
             self._hsk_list_tree.delete(*children)
-        for index, entry in enumerate(entries):
+        for index, entry in enumerate(visible_entries):
             values = (
                 self._vocabulary_level_label(entry),
                 self._entry_word(entry),
@@ -1256,7 +1652,30 @@ class DictionaryApp:
                 tags=("evenrow",) if index % 2 else ("oddrow",),
             )
         if self._hsk_list_count_var is not None:
-            self._hsk_list_count_var.set(f"{len(entries)} Einträge")
+            count = f"{len(entries):,}".replace(",", ".")
+            self._hsk_list_count_var.set(f"{count} Einträge")
+        if self._hsk_list_page_var is not None:
+            self._hsk_list_page_var.set(
+                f"Seite {self._hsk_list_page + 1} / {page_count}"
+                if entries
+                else "Keine Einträge"
+            )
+        if self._hsk_list_prev_button is not None:
+            self._hsk_list_prev_button.configure(
+                state="normal" if self._hsk_list_page > 0 else "disabled"
+            )
+        if self._hsk_list_next_button is not None:
+            self._hsk_list_next_button.configure(
+                state="normal"
+                if self._hsk_list_page + 1 < page_count
+                else "disabled"
+            )
+        if self._hsk_list_open_button is not None:
+            self._hsk_list_open_button.configure(
+                state="normal" if visible_entries else "disabled"
+            )
+        if visible_entries:
+            self._select_hsk_list_row(0)
 
     def _open_hsk_list_entry(self, _event=None) -> None:
         if self._hsk_list_tree is None:
@@ -1265,9 +1684,9 @@ class DictionaryApp:
         if not selection:
             return
         index = self._hsk_list_tree.index(selection[0])
-        if not 0 <= index < len(self._hsk_list_entries):
+        if not 0 <= index < len(self._hsk_list_visible_entries):
             return
-        entry = self._hsk_list_entries[index]
+        entry = self._hsk_list_visible_entries[index]
         self._close_hsk_lists()
         self.search_word(entry.simplified)
 
@@ -1278,9 +1697,11 @@ class DictionaryApp:
             button.configure(text=self._entry_word(entry))
         if self._hsk_list_window is not None:
             self._update_hsk_list()
-        if self.current_entry is not None:
+        if self._sentence_view_visible and self._sentence_source:
+            self._show_sentence(self._sentence_source, record_history=False)
+        elif self.current_entry is not None:
             self.search_var.set(self._entry_word(self.current_entry))
-            self._show_entry(self.current_entry)
+            self._show_entry(self.current_entry, record_history=False)
         else:
             self._show_welcome()
 

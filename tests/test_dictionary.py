@@ -1,6 +1,6 @@
 import unittest
 
-from woerterbuch.dictionary import DEFAULT_DATA_PATH, Dictionary
+from woerterbuch.dictionary import DEFAULT_DATA_PATH, Dictionary, Entry
 
 
 class DictionaryTests(unittest.TestCase):
@@ -46,6 +46,49 @@ class DictionaryTests(unittest.TestCase):
             self.assertIsInstance(entry.decomposition, tuple)
             self.assertIsNotNone(entry.hsk_level)
             self.assertIsInstance(entry.tocfl_level, (str, type(None)))
+
+    def test_sentence_segmentation_uses_longest_known_words(self) -> None:
+        dictionary = Dictionary(
+            (
+                Entry("我", "我", "wǒ", (), ("ich",), ()),
+                Entry("爱", "愛", "ài", (), ("lieben",), ()),
+                Entry("北京", "北京", "běi jīng", (), ("Peking",), ()),
+                Entry(
+                    "北京大学",
+                    "北京大学",
+                    "běi jīng dà xué",
+                    (),
+                    ("Peking University",),
+                    (),
+                ),
+                Entry("谢谢", "謝謝", "xiè xie", (), ("danke",), ()),
+            )
+        )
+        sentence = "我愛北京大学。谢谢！"
+        tokens = dictionary.segment_sentence(sentence)
+        self.assertEqual("".join(token.text for token in tokens), sentence)
+        words = [token for token in tokens if token.is_word]
+        self.assertEqual(
+            [token.entry.simplified if token.entry else token.text for token in words],
+            ["我", "爱", "北京大学", "谢谢"],
+        )
+        self.assertTrue(all(token.entry is not None for token in words))
+
+    def test_sentence_segmentation_marks_unknown_characters(self) -> None:
+        dictionary = Dictionary(
+            (
+                Entry("我", "我", "wǒ", (), ("ich",), ()),
+                Entry("谢谢", "謝謝", "xiè xie", (), ("danke",), ()),
+            )
+        )
+        tokens = dictionary.segment_sentence("我龘，謝謝")
+        unknown = [
+            token for token in tokens if token.is_word and token.entry is None
+        ]
+        self.assertEqual([token.text for token in unknown], ["龘"])
+        self.assertEqual(tokens[0].entry.simplified, "我")
+        self.assertTrue(any(not token.is_word and token.text == "，" for token in tokens))
+        self.assertEqual(dictionary.segment_sentence(""), ())
 
     def test_hsk_vocabulary_levels_are_available(self) -> None:
         levels = ("1", "2", "3", "4", "5", "6", "7-9")
