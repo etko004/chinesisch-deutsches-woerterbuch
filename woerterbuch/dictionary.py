@@ -260,9 +260,48 @@ class Dictionary:
         words = [token for token in tokens if token.is_word]
         return len(words) > 1 or any(not token.is_word for token in tokens)
 
+    @staticmethod
+    def _segmentation_rarity(entry: Entry | None) -> int:
+        if entry is None:
+            return 100
+        levels = []
+        if entry.hsk_level == "7-9":
+            levels.append(9)
+        elif entry.hsk_level and entry.hsk_level[0].isdigit():
+            levels.append(int(entry.hsk_level[0]))
+        if entry.tocfl_level:
+            levels.extend(
+                int(part) for part in entry.tocfl_level.split(",") if part.isdigit()
+            )
+        return min(levels) if levels else 10
+
+    def _segmentation_score(
+        self, path: tuple[SentenceToken, ...]
+    ) -> tuple[int, int, int, int]:
+        words = [token for token in path if token.is_word]
+        rarities = [self._segmentation_rarity(token.entry) for token in words]
+        known_characters = sum(
+            len(token.text) for token in words if token.entry is not None
+        )
+        return (
+            max(rarities, default=100),
+            sum(rarities),
+            len(words),
+            -known_characters,
+        )
+
     def segment_sentence(self, sentence: str) -> tuple[SentenceToken, ...]:
-        alternatives = self.segment_sentence_alternatives(sentence, limit=1)
-        return alternatives[0] if alternatives else ()
+        alternatives = self.segment_sentence_alternatives(sentence)
+        if not alternatives:
+            return ()
+        best_path = alternatives[0]
+        best_score = self._segmentation_score(best_path)
+        for path in alternatives[1:]:
+            score = self._segmentation_score(path)
+            if score < best_score:
+                best_path = path
+                best_score = score
+        return best_path
 
     def segment_sentence_alternatives(
         self, sentence: str, limit: int = SENTENCE_ALTERNATIVE_LIMIT

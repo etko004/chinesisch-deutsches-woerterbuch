@@ -90,18 +90,18 @@ class DictionaryTests(unittest.TestCase):
         self.assertTrue(any(not token.is_word and token.text == "，" for token in tokens))
         self.assertEqual(dictionary.segment_sentence(""), ())
 
-    def test_sentence_alternatives_include_overlapping_words(self) -> None:
+    def test_sentence_segmentation_selects_likely_reading(self) -> None:
         dictionary = Dictionary(
             tuple(
-                Entry(word, word, pinyin, (), (translation,), ())
-                for word, pinyin, translation in (
-                    ("他", "tā", "er"),
-                    ("好", "hǎo", "gut"),
-                    ("好奇", "hào qí", "neugierig"),
-                    ("奇", "qí", "sonderbar"),
-                    ("奇妙", "qí miào", "wunderbar"),
-                    ("妙", "miào", "wunderbar"),
-                    ("啊", "a", "ah"),
+                Entry(word, word, pinyin, (), (translation,), (), hsk_level=level)
+                for word, pinyin, translation, level in (
+                    ("他", "tā", "er", "1"),
+                    ("好", "hǎo", "gut", "1"),
+                    ("好奇", "hào qí", "neugierig", "5"),
+                    ("奇", "qí", "sonderbar", "Zusatz"),
+                    ("奇妙", "qí miào", "wunderbar", "7-9"),
+                    ("妙", "miào", "wunderbar", "6"),
+                    ("啊", "a", "ah", "2"),
                 )
             )
         )
@@ -127,6 +127,11 @@ class DictionaryTests(unittest.TestCase):
         )
         self.assertEqual(
             len(dictionary.segment_sentence_alternatives(sentence, limit=2)), 2
+        )
+        likely = dictionary.segment_sentence(sentence)
+        self.assertEqual(
+            [token.text for token in likely if token.is_word],
+            ["他", "好奇", "妙", "啊"],
         )
 
     def test_sentence_detection_distinguishes_words_and_sentences(self) -> None:
