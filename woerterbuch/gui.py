@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import sys
+import time
 import webbrowser
 from pathlib import Path
 from urllib.parse import quote
@@ -26,6 +27,7 @@ HSK_LEVELS = ("1", "2", "3", "4", "5", "6", "7-9")
 TOCFL_LEVELS = ("1", "2", "3", "4", "5", "6", "7")
 HSK_ROW_HEIGHT = 30
 VOCABULARY_PAGE_SIZE = 100
+TRACKPAD_NAVIGATION_DEBOUNCE = 0.35
 
 BACKGROUND = "#f4f6f8"
 SURFACE = "#ffffff"
@@ -104,6 +106,7 @@ class DictionaryApp:
         self._sentence_view_visible = False
         self._sentence_source = ""
         self._sentence_word_tags: dict[str, SentenceToken] = {}
+        self._last_trackpad_navigation = float("-inf")
         self._examples_visible = True
         self._zoom_step = 0
         self._fonts: list[tkfont.Font] = []
@@ -262,6 +265,7 @@ class DictionaryApp:
                 sequence,
                 lambda event, hsk=hsk: self._on_zoom_gesture(event, hsk),
             )
+        self._bind_trackpad_navigation(widget)
 
     def _on_zoom_gesture(self, event, hsk: bool = False) -> str:
         delta = getattr(event, "delta", 0)
@@ -278,6 +282,72 @@ class DictionaryApp:
             self._change_hsk_zoom(direction)
         else:
             self._change_zoom(direction)
+        return "break"
+
+    def _bind_trackpad_navigation(self, widget) -> None:
+        for sequence in (
+            "<Shift-MouseWheel>",
+            "<Shift-Option-MouseWheel>",
+        ):
+            try:
+                widget.bind(sequence, self._on_trackpad_navigation)
+            except tk.TclError:
+                pass
+        try:
+            widget.bind(
+                "<TouchpadScroll>",
+                lambda event: self._on_trackpad_navigation(event, touchpad=True),
+            )
+        except tk.TclError:
+            pass
+        for sequence, direction in (
+            ("<Button-6>", -1),
+            ("<Button-7>", 1),
+            ("<Shift-Button-4>", -1),
+            ("<Shift-Button-5>", 1),
+        ):
+            try:
+                widget.bind(
+                    sequence,
+                    lambda event, direction=direction: self._on_trackpad_navigation(
+                        event, direction
+                    ),
+                )
+            except tk.TclError:
+                pass
+
+    @staticmethod
+    def _touchpad_x_delta(delta: int) -> int:
+        packed = delta & 0xFFFFFFFF
+        value = (packed >> 16) & 0xFFFF
+        return value - 0x10000 if value & 0x8000 else value
+
+    def _on_trackpad_navigation(
+        self,
+        event,
+        direction: int | None = None,
+        touchpad: bool = False,
+    ):
+        if direction is None:
+            delta = getattr(event, "delta", 0)
+            if not isinstance(delta, int):
+                return None
+            if touchpad:
+                delta = self._touchpad_x_delta(delta)
+            if delta > 0:
+                direction = -1
+            elif delta < 0:
+                direction = 1
+            else:
+                return None
+        now = time.monotonic()
+        if now - self._last_trackpad_navigation < TRACKPAD_NAVIGATION_DEBOUNCE:
+            return "break"
+        self._last_trackpad_navigation = now
+        if direction > 0:
+            self.go_back()
+        else:
+            self.go_forward()
         return "break"
 
     def _change_hsk_zoom(self, direction: int) -> None:
@@ -826,6 +896,7 @@ class DictionaryApp:
             self.related_list,
         ):
             self._bind_zoom_controls(widget)
+        self._bind_trackpad_navigation(self.contact)
         self.related_list_tags = {}
         for frame in (container, self.content_frame):
             frame.bind(
