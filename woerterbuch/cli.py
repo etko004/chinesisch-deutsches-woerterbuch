@@ -29,14 +29,17 @@ def _traditional_part_char(entry: Entry, char: str) -> str:
 
 
 def format_entry(
-    entry: Entry, related_groups=None, traditional_mode: bool = False
+    entry: Entry,
+    related_groups=None,
+    traditional_mode: bool = False,
+    show_levels: bool = True,
 ) -> str:
     labels = [
         label
         for label in (hsk_label(entry.hsk_level), tocfl_label(entry.tocfl_level))
         if label
     ]
-    level = f" — {' — '.join(labels)}" if labels else ""
+    level = f" — {' — '.join(labels)}" if labels and show_levels else ""
     primary = entry.traditional if traditional_mode else entry.simplified
     secondary_label = "Vereinfacht" if traditional_mode else "Traditionell"
     secondary = entry.simplified if traditional_mode else entry.traditional

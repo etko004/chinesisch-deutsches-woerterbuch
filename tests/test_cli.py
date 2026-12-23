@@ -79,6 +79,10 @@ class CliTests(unittest.TestCase):
         )
         output = format_entry(entry)
         self.assertIn("HSK 1 — TOCFL 2, 5", output)
+        hidden_levels = format_entry(entry, show_levels=False)
+        self.assertTrue(hidden_levels.startswith("测试 (cè shì)\n"))
+        self.assertNotIn("HSK", hidden_levels)
+        self.assertNotIn("TOCFL", hidden_levels)
         self.assertEqual(tocfl_label("3"), "TOCFL 3")
         self.assertEqual(tocfl_label(None), "")
 

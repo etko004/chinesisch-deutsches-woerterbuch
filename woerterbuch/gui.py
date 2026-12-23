@@ -242,7 +242,7 @@ class DictionaryApp:
         if needed == self._result_scrollbar_visible:
             return
         if needed:
-            self.result_scrollbar.grid(row=0, column=1, sticky="ns", padx=(4, 0))
+            self.result_scrollbar.grid(row=1, column=1, sticky="ns", padx=(4, 0))
         else:
             self.result_scrollbar.grid_remove()
         self._result_scrollbar_visible = needed
@@ -677,7 +677,8 @@ class DictionaryApp:
             pady=12,
         )
         left_frame.grid(row=0, column=0, sticky="nsew")
-        left_frame.rowconfigure(0, weight=1)
+        left_frame.rowconfigure(0, weight=0)
+        left_frame.rowconfigure(1, weight=1)
         left_frame.columnconfigure(0, weight=1)
         right_frame = tk.Frame(
             content,
@@ -691,6 +692,24 @@ class DictionaryApp:
         self.right_frame = right_frame
         right_frame.grid(row=0, column=1, sticky="nsew", padx=(16, 0))
         right_frame.grid_propagate(False)
+
+        self.level_box = tk.Frame(
+            left_frame,
+            bg=ACCENT_SOFT,
+            highlightbackground=BORDER,
+            highlightthickness=1,
+            padx=10,
+            pady=6,
+        )
+        self.level_label = tk.Label(
+            self.level_box,
+            font=self._font(11, "bold", zoomable=True),
+            fg=ACCENT_DARK,
+            bg=ACCENT_SOFT,
+            justify="right",
+            anchor="e",
+        )
+        self.level_label.pack()
 
         self.result = tk.Text(
             left_frame,
@@ -706,7 +725,7 @@ class DictionaryApp:
             highlightthickness=0,
             font=self._font(14, zoomable=True),
         )
-        self.result.grid(row=0, column=0, sticky="nsew")
+        self.result.grid(row=1, column=0, sticky="nsew")
         self.result_scrollbar = tk.Scrollbar(
             left_frame,
             orient="vertical",
@@ -942,6 +961,7 @@ class DictionaryApp:
 
     def _replace_result(self, text: str, tag: str) -> None:
         self.current_entry = None
+        self.level_box.grid_remove()
         self._sentence_view_visible = False
         self._sentence_source = ""
         self._sentence_word_tags = {}
@@ -1156,10 +1176,23 @@ class DictionaryApp:
         self.result.configure(cursor=cursor)
         return None
 
+    def _update_level_box(self, entry: Entry) -> None:
+        labels = [
+            label
+            for label in (hsk_label(entry.hsk_level), tocfl_label(entry.tocfl_level))
+            if label
+        ]
+        if not labels:
+            self.level_box.grid_remove()
+            return
+        self.level_label.configure(text="\n".join(labels))
+        self.level_box.grid(row=0, column=0, sticky="e", pady=(0, 8))
+
     def _show_entry(self, entry: Entry, *, record_history: bool = True) -> None:
         if record_history:
             self._record_view("entry", entry)
         self.current_entry = entry
+        self._update_level_box(entry)
         self._sentence_view_visible = False
         self._sentence_word_tags = {}
         self._set_examples_visible(False)
@@ -1167,7 +1200,11 @@ class DictionaryApp:
         self.result.configure(state="normal")
         self.result.delete("1.0", "end")
         for index, line in enumerate(
-            format_entry(entry, traditional_mode=self.traditional_mode).splitlines()
+            format_entry(
+                entry,
+                traditional_mode=self.traditional_mode,
+                show_levels=False,
+            ).splitlines()
         ):
             if index == 0:
                 tag = "title"
@@ -1554,18 +1591,17 @@ class DictionaryApp:
         )
         tree = ttk.Treeview(
             list_frame,
-            columns=("level", "word", "pinyin", "part_of_speech", "translation"),
+            columns=("word", "pinyin", "part_of_speech", "translation"),
             show="headings",
             selectmode="browse",
             style="HskList.Treeview",
         )
         self._hsk_list_tree = tree
         for column, heading, width in (
-            ("level", "Level", 110),
-            ("word", "Wort", 150),
+            ("word", "Wort", 170),
             ("pinyin", "Pinyin", 180),
             ("part_of_speech", "Wortart", 130),
-            ("translation", "Übersetzung", 400),
+            ("translation", "Übersetzung", 440),
         ):
             tree.heading(column, text=heading)
             tree.column(column, width=width, anchor="w", stretch=True)
@@ -1640,11 +1676,6 @@ class DictionaryApp:
     def _change_hsk_part_of_speech(self) -> None:
         self._hsk_list_page = 0
         self._update_hsk_list()
-
-    def _vocabulary_level_label(self, entry: Entry) -> str:
-        if self._vocabulary_kind == "tocfl":
-            return tocfl_label(entry.tocfl_level)
-        return hsk_label(entry.hsk_level)
 
     def _vocabulary_entries(self, level: str, part_of_speech: str | None = None):
         if self._vocabulary_kind == "tocfl":
@@ -1733,7 +1764,6 @@ class DictionaryApp:
             self._hsk_list_tree.delete(*children)
         for index, entry in enumerate(visible_entries):
             values = (
-                self._vocabulary_level_label(entry),
                 self._entry_word(entry),
                 entry.pinyin,
                 ", ".join(entry.part_of_speech) or "—",
