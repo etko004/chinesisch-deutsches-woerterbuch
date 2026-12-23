@@ -290,8 +290,9 @@ class Dictionary:
             -known_characters,
         )
 
-    def segment_sentence(self, sentence: str) -> tuple[SentenceToken, ...]:
-        alternatives = self.segment_sentence_alternatives(sentence)
+    def _best_sentence_path(
+        self, alternatives: tuple[tuple[SentenceToken, ...], ...]
+    ) -> tuple[SentenceToken, ...]:
         if not alternatives:
             return ()
         best_path = alternatives[0]
@@ -302,6 +303,9 @@ class Dictionary:
                 best_path = path
                 best_score = score
         return best_path
+
+    def segment_sentence(self, sentence: str) -> tuple[SentenceToken, ...]:
+        return self._best_sentence_path(self.segment_sentence_alternatives(sentence))
 
     def segment_sentence_alternatives(
         self, sentence: str, limit: int = SENTENCE_ALTERNATIVE_LIMIT
@@ -364,6 +368,50 @@ class Dictionary:
             for end, token in reversed(candidates):
                 stack.append((end, path + (token,)))
         return tuple(alternatives)
+
+    def sentence_word_candidates(self, sentence: str) -> tuple[SentenceToken, ...]:
+        alternatives = self.segment_sentence_alternatives(sentence)
+        if not alternatives:
+            return ()
+        best_path = self._best_sentence_path(alternatives)
+        best_word_count = sum(token.is_word for token in best_path)
+        relevant_paths = [
+            path
+            for path in alternatives
+            if sum(token.is_word for token in path) == best_word_count
+        ]
+        stable_spans = None
+        for path in relevant_paths:
+            spans = {
+                (token.start, token.end) for token in path if token.is_word
+            }
+            stable_spans = spans if stable_spans is None else stable_spans & spans
+        stable_spans = stable_spans or set()
+        candidates = {}
+
+        def add(token: SentenceToken) -> None:
+            if token.is_word:
+                candidates.setdefault((token.start, token.end), token)
+
+        for token in best_path:
+            add(token)
+        for path in relevant_paths:
+            for token in path:
+                if len(token.text) > 1 or (token.start, token.end) in stable_spans:
+                    add(token)
+        best_spans = {
+            (token.start, token.end) for token in best_path if token.is_word
+        }
+        ordered = sorted(
+            candidates.values(),
+            key=lambda token: (
+                token.start,
+                0 if (token.start, token.end) in best_spans else 1,
+                -len(token.text),
+                token.end,
+            ),
+        )
+        return tuple(ordered)
 
     @staticmethod
     def _level_key(entry: Entry) -> int:

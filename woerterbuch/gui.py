@@ -236,7 +236,7 @@ class DictionaryApp:
         if needed == self._result_scrollbar_visible:
             return
         if needed:
-            self.result_scrollbar.grid(row=1, column=1, sticky="ns", padx=(4, 0))
+            self.result_scrollbar.grid(row=0, column=2, sticky="ns", padx=(4, 0))
         else:
             self.result_scrollbar.grid_remove()
         self._result_scrollbar_visible = needed
@@ -671,9 +671,10 @@ class DictionaryApp:
             pady=12,
         )
         left_frame.grid(row=0, column=0, sticky="nsew")
-        left_frame.rowconfigure(0, weight=0)
-        left_frame.rowconfigure(1, weight=1)
+        left_frame.rowconfigure(0, weight=1)
         left_frame.columnconfigure(0, weight=1)
+        left_frame.columnconfigure(1, weight=0)
+        left_frame.columnconfigure(2, weight=0)
         right_frame = tk.Frame(
             content,
             bg=SURFACE,
@@ -719,7 +720,7 @@ class DictionaryApp:
             highlightthickness=0,
             font=self._font(14, zoomable=True),
         )
-        self.result.grid(row=1, column=0, sticky="nsew")
+        self.result.grid(row=0, column=0, sticky="nsew")
         self.result_scrollbar = tk.Scrollbar(
             left_frame,
             orient="vertical",
@@ -1027,6 +1028,7 @@ class DictionaryApp:
         if record_history:
             self._record_view("sentence", sentence)
         tokens = self.dictionary.segment_sentence(sentence)
+        candidates = self.dictionary.sentence_word_candidates(sentence)
         self._replace_result("", "body")
         self._sentence_view_visible = True
         self._sentence_source = sentence
@@ -1058,11 +1060,11 @@ class DictionaryApp:
         self.result.insert("end", "\n\n", ("font_body_latin",))
         self._insert_styled_text(
             self.result,
-            "Wort\tPinyin\tDeutsche Übersetzung\n",
+            "Mögliche Worte\tPinyin\tDeutsche Übersetzung\n",
             ("table_header",),
             "table_header",
         )
-        for index, token in enumerate(tokens):
+        for index, token in enumerate(candidates or tokens):
             if token.is_word:
                 self._insert_sentence_table_row(token, index)
         self.result.configure(state="disabled")
@@ -1117,7 +1119,7 @@ class DictionaryApp:
             self.level_box.grid_remove()
             return
         self.level_label.configure(text="\n".join(labels))
-        self.level_box.grid(row=0, column=0, sticky="e", pady=(0, 8))
+        self.level_box.grid(row=0, column=1, sticky="ne", padx=(8, 0))
 
     def _show_entry(self, entry: Entry, *, record_history: bool = True) -> None:
         if record_history:

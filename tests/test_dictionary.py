@@ -133,6 +133,11 @@ class DictionaryTests(unittest.TestCase):
             [token.text for token in likely if token.is_word],
             ["他", "好奇", "妙", "啊"],
         )
+        candidates = dictionary.sentence_word_candidates(sentence)
+        self.assertEqual(
+            [token.text for token in candidates],
+            ["他", "好奇", "奇妙", "妙", "啊"],
+        )
 
     def test_sentence_detection_distinguishes_words_and_sentences(self) -> None:
         dictionary = Dictionary(
