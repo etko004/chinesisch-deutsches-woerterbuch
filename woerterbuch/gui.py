@@ -42,7 +42,6 @@ BORDER = "#dfe5ea"
 SUGGESTION_BG = "#e8f1f8"
 RELATED_EVEN = "#f0f6fa"
 ERROR = "#b42318"
-CONTACT_EMAIL = "etko@tuta.com"
 
 TEXT_FAMILIES = {
     "latin": LATIN_FONT,
@@ -504,7 +503,7 @@ class DictionaryApp:
         ).pack(side="left")
         tk.Label(
             header,
-            text=f"HSK 3.0  ·  {entry_count} Einträge  ·  Pinyin, Wortart und Zerlegung",
+            text=f"{entry_count} Einträge",
             font=self._font(11),
             fg=MUTED_COLOR,
             bg=BACKGROUND,
@@ -822,52 +821,6 @@ class DictionaryApp:
         self.related_list.bind("<Motion>", self._set_related_list_cursor)
         self.related_list.bind("<Return>", self._open_related_key)
 
-        footer = tk.Frame(container, bg=BACKGROUND)
-        footer.pack(fill="x", pady=(16, 0))
-        tk.Frame(footer, bg=BORDER, height=1).pack(fill="x", pady=(0, 12))
-        self.status = tk.Label(
-            footer,
-            text=f"{entry_count} Einträge · HSK 3.0",
-            font=self._font(9, zoomable=True),
-            fg=MUTED_COLOR,
-            bg=BACKGROUND,
-            anchor="center",
-        )
-        self.status.pack(fill="x")
-        tk.Label(
-            footer,
-            text="Made in Berlin",
-            font=self._font(8),
-            fg=MUTED_COLOR,
-            bg=BACKGROUND,
-        ).pack(fill="x", pady=(4, 0))
-        self.contact = tk.Text(
-            footer,
-            height=1,
-            wrap="none",
-            relief="flat",
-            bg=BACKGROUND,
-            fg=MUTED_COLOR,
-            padx=0,
-            pady=0,
-            highlightthickness=0,
-            takefocus=0,
-            font=self._font(8),
-        )
-        self.contact.tag_configure("contact", justify="center")
-        self.contact.tag_configure(
-            "contact_link", foreground=ACCENT, underline=True
-        )
-        self.contact.insert(
-            "end", "Fehler entdeckt? Schreib mir: ", ("contact",)
-        )
-        self.contact.insert(
-            "end", CONTACT_EMAIL, ("contact", "contact_link")
-        )
-        self.contact.configure(state="disabled")
-        self.contact.pack(fill="x")
-        self.contact.bind("<Button-1>", self._open_contact_link)
-        self.contact.bind("<Motion>", self._set_contact_cursor)
         for widget in (
             self.root,
             self.search_entry,
@@ -878,7 +831,6 @@ class DictionaryApp:
             self.related_list,
         ):
             self._bind_zoom_controls(widget)
-        self._bind_trackpad_navigation(self.contact)
         self.related_list_tags = {}
         for frame in (container, self.content_frame):
             frame.bind(
@@ -886,6 +838,7 @@ class DictionaryApp:
                 lambda _event: self.root.after_idle(self._position_suggestions),
             )
         self.root.bind_all("<Control-z>", self.go_back)
+        self.root.bind_all("<Key-v>", self._go_back_from_v)
         self.root.bind("<Alt-Left>", self.go_back)
         self.root.bind("<Alt-Right>", self.go_forward)
         self.search_entry.focus_set()
@@ -949,6 +902,18 @@ class DictionaryApp:
     def go_back(self, _event=None) -> str:
         self._navigate_history(-1)
         return "break"
+
+    def _go_back_from_v(self, event=None):
+        focused = self.root.focus_get()
+        if isinstance(focused, tk.Text):
+            if focused.cget("state") == "normal":
+                return None
+        elif (
+            isinstance(focused, (tk.Entry, ttk.Entry))
+            and focused.cget("state") != "readonly"
+        ):
+            return None
+        return self.go_back(event)
 
     def go_forward(self, _event=None) -> str:
         self._navigate_history(1)
@@ -1317,12 +1282,24 @@ class DictionaryApp:
             leo_url += "/" + encoded_query
             pons_url += "/" + encoded_query
         naver_url = "https://english.dict.naver.com/english-chinese-dictionary/#/main"
-        zdic_root = "https://zdic.net"
+        zdic_url = "https://zdic.net"
+        if self.current_entry is not None:
+            entry_query = quote(self._entry_word(self.current_entry), safe="")
+            naver_url = (
+                "https://english.dict.naver.com/english-chinese-dictionary/#/search?query="
+                + entry_query
+            )
+            zdic_root = (
+                "https://zdic.net/hant/"
+                if self.traditional_mode
+                else "https://zdic.net/hans/"
+            )
+            zdic_url = zdic_root + entry_query
         links = (
             ("leo", "LEO", leo_url),
             ("pons", "PONS", pons_url),
             ("naver", "NAVER", naver_url),
-            ("zdic", "ZDIC", zdic_root),
+            ("zdic", "ZDIC", zdic_url),
         )
         for index, (key, label, url) in enumerate(links):
             if index:
@@ -1346,20 +1323,6 @@ class DictionaryApp:
         tags = self.online_links.tag_names(index)
         cursor = "hand2" if any(tag in self.online_link_urls for tag in tags) else "xterm"
         self.online_links.configure(cursor=cursor)
-
-    def _open_contact_link(self, event) -> None:
-        index = self.contact.index(f"@{event.x},{event.y}")
-        if "contact_link" in self.contact.tag_names(index):
-            webbrowser.open(f"mailto:{CONTACT_EMAIL}")
-
-    def _set_contact_cursor(self, event) -> None:
-        index = self.contact.index(f"@{event.x},{event.y}")
-        cursor = (
-            "hand2"
-            if "contact_link" in self.contact.tag_names(index)
-            else "xterm"
-        )
-        self.contact.configure(cursor=cursor)
 
     def _show_hsk_lists(self, kind: str = "hsk") -> None:
         if self._hsk_list_window is not None:
