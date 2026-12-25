@@ -15,6 +15,7 @@ except ImportError as error:
 
 from .cli import format_entry, hsk_label, tocfl_label
 from .dictionary import DEFAULT_DATA_PATH, Dictionary, Entry, SentenceToken
+from .favorites import FavoriteStore
 
 
 LATIN_FONT = "Garamond"
@@ -88,7 +89,7 @@ def _register_font(path: Path) -> bool:
 
 
 class DictionaryApp:
-    def __init__(self, root: tk.Tk) -> None:
+    def __init__(self, root: tk.Tk, favorites_path: Path | None = None) -> None:
         self.root = root
         self.root.title("Chinesisch-deutsches Wörterbuch")
         self.root.geometry("1160x740")
@@ -98,6 +99,7 @@ class DictionaryApp:
         if sys.platform == "win32" and not _register_font(TITLE_FONT_PATH):
             self.title_font_family = LATIN_FONT
         self.dictionary = Dictionary.from_file(DEFAULT_DATA_PATH)
+        self.favorites = FavoriteStore(self.dictionary, favorites_path)
         self.traditional_mode = False
         self.current_entry: Entry | None = None
         self._view_history: list[tuple[str, object]] = []
@@ -128,6 +130,11 @@ class DictionaryApp:
         self._hsk_list_prev_button = None
         self._hsk_list_next_button = None
         self._hsk_list_open_button = None
+        self._favorites_window = None
+        self._favorites_listbox = None
+        self._favorites_count_var = None
+        self._favorites_open_button = None
+        self._favorites_remove_button = None
         self._build_ui()
 
     def _font(
@@ -523,6 +530,12 @@ class DictionaryApp:
             command=lambda: self._show_hsk_lists("tocfl"),
         )
         self.tocfl_list_button.pack(side="left", padx=(0, 8))
+        self.favorites_button = ttk.Button(
+            mode_frame,
+            text=f"Favoriten ({len(self.favorites)})",
+            command=self._show_favorites,
+        )
+        self.favorites_button.pack(side="left", padx=(0, 8))
         self.script_button = ttk.Button(
             mode_frame,
             text="简",
@@ -1365,7 +1378,7 @@ class DictionaryApp:
         ).pack(side="left")
         tk.Label(
             heading,
-            text="Doppelklick oder Return öffnet den ausgewählten Eintrag",
+            text="Klick + s: Favorit · Doppelklick/Return: Öffnen",
             font=self._hsk_font(10),
             fg=MUTED_COLOR,
             bg=BACKGROUND,
@@ -1503,6 +1516,7 @@ class DictionaryApp:
             tree.column(column, width=width, anchor="w", stretch=True)
         tree.tag_configure("evenrow", background=SOFT_SURFACE)
         tree.tag_configure("oddrow", background=SURFACE)
+        tree.tag_configure("favorite", foreground=ACCENT_DARK)
         vertical = ttk.Scrollbar(list_frame, orient="vertical", command=tree.yview)
         horizontal = ttk.Scrollbar(list_frame, orient="horizontal", command=tree.xview)
         tree.configure(yscrollcommand=vertical.set, xscrollcommand=horizontal.set)
@@ -1511,6 +1525,9 @@ class DictionaryApp:
         horizontal.grid(row=1, column=0, sticky="ew")
         tree.bind("<Double-1>", self._open_hsk_list_entry)
         tree.bind("<Return>", self._open_hsk_list_entry)
+        tree.bind("<Button-1>", lambda _event: tree.focus_set())
+        tree.bind("<Key-s>", self._toggle_hsk_list_favorite)
+        tree.bind("<Key-S>", self._toggle_hsk_list_favorite)
         tree.bind("<Home>", lambda _: self._select_hsk_list_row(0))
         tree.bind(
             "<End>",
@@ -1665,11 +1682,14 @@ class DictionaryApp:
                 ", ".join(entry.part_of_speech) or "—",
                 entry.translations[0] if entry.translations else "",
             )
+            tags = ["evenrow" if index % 2 else "oddrow"]
+            if self.favorites.contains(entry):
+                tags.append("favorite")
             self._hsk_list_tree.insert(
                 "",
                 "end",
                 values=values,
-                tags=("evenrow",) if index % 2 else ("oddrow",),
+                tags=tuple(tags),
             )
         if self._hsk_list_count_var is not None:
             count = f"{len(entries):,}".replace(",", ".")
@@ -1697,18 +1717,191 @@ class DictionaryApp:
         if visible_entries:
             self._select_hsk_list_row(0)
 
-    def _open_hsk_list_entry(self, _event=None) -> None:
+    def _selected_hsk_list_entry(self) -> Entry | None:
         if self._hsk_list_tree is None:
-            return
+            return None
         selection = self._hsk_list_tree.selection()
         if not selection:
-            return
+            return None
         index = self._hsk_list_tree.index(selection[0])
         if not 0 <= index < len(self._hsk_list_visible_entries):
+            return None
+        return self._hsk_list_visible_entries[index]
+
+    def _refresh_hsk_list_favorite_tags(self) -> None:
+        if self._hsk_list_tree is None:
             return
-        entry = self._hsk_list_visible_entries[index]
+        for item, entry in zip(
+            self._hsk_list_tree.get_children(), self._hsk_list_visible_entries
+        ):
+            current_tags = self._hsk_list_tree.item(item, "tags")
+            if isinstance(current_tags, str):
+                current_tags = (current_tags,)
+            tags = tuple(tag for tag in current_tags if tag != "favorite")
+            if self.favorites.contains(entry):
+                tags += ("favorite",)
+            self._hsk_list_tree.item(item, tags=tags)
+
+    def _toggle_hsk_list_favorite(self, _event=None) -> str:
+        entry = self._selected_hsk_list_entry()
+        if entry is not None:
+            self._toggle_favorite(entry)
+        return "break"
+
+    def _open_hsk_list_entry(self, _event=None) -> None:
+        entry = self._selected_hsk_list_entry()
+        if entry is None:
+            return
         self._close_hsk_lists()
         self.search_word(entry.simplified)
+
+    def _update_favorites_button(self) -> None:
+        if hasattr(self, "favorites_button"):
+            self.favorites_button.configure(
+                text=f"Favoriten ({len(self.favorites)})"
+            )
+
+    def _toggle_favorite(self, entry: Entry) -> None:
+        try:
+            self.favorites.toggle(entry)
+        except OSError as error:
+            messagebox.showerror(
+                "Favoriten",
+                f"Die Favoriten konnten nicht gespeichert werden: {error}",
+            )
+            return
+        self._update_favorites_button()
+        self._refresh_hsk_list_favorite_tags()
+        self._refresh_favorites_window()
+
+    def _show_favorites(self) -> None:
+        if self._favorites_window is not None:
+            self._favorites_window.lift()
+            return
+        window = tk.Toplevel(self.root)
+        self._favorites_window = window
+        window.title("Favoriten")
+        window.geometry("900x500")
+        window.minsize(600, 350)
+        window.configure(bg=BACKGROUND)
+        window.protocol("WM_DELETE_WINDOW", self._close_favorites)
+        container = tk.Frame(window, bg=BACKGROUND, padx=20, pady=18)
+        container.pack(fill="both", expand=True)
+        heading = tk.Frame(container, bg=BACKGROUND)
+        heading.pack(fill="x", pady=(0, 14))
+        tk.Label(
+            heading,
+            text="Favoriten",
+            font=self._font(18, "bold"),
+            fg=ACCENT_DARK,
+            bg=BACKGROUND,
+        ).pack(side="left")
+        tk.Label(
+            heading,
+            text="Klick + s entfernt · Doppelklick/Return: Öffnen",
+            font=self._font(10),
+            fg=MUTED_COLOR,
+            bg=BACKGROUND,
+        ).pack(side="right")
+        self._favorites_count_var = tk.StringVar()
+        tk.Label(
+            container,
+            textvariable=self._favorites_count_var,
+            font=self._font(10),
+            fg=MUTED_COLOR,
+            bg=BACKGROUND,
+        ).pack(fill="x", pady=(0, 8))
+        listbox = tk.Listbox(
+            container,
+            font=self._font(12, family=CHINESE_FONT, zoomable=True),
+            bg=SURFACE,
+            fg=TEXT_COLOR,
+            selectbackground=ACCENT_SOFT,
+            selectforeground=ACCENT_DARK,
+            activestyle="none",
+            exportselection=False,
+            highlightbackground=BORDER,
+            highlightthickness=1,
+        )
+        listbox.pack(fill="both", expand=True)
+        self._favorites_listbox = listbox
+        listbox.bind("<Double-1>", self._open_favorite_entry)
+        listbox.bind("<Return>", self._open_favorite_entry)
+        listbox.bind("<Button-1>", lambda _event: listbox.focus_set())
+        listbox.bind("<Key-s>", self._toggle_favorite_entry)
+        listbox.bind("<Key-S>", self._toggle_favorite_entry)
+        navigation = tk.Frame(container, bg=BACKGROUND)
+        navigation.pack(fill="x", pady=(10, 0))
+        self._favorites_open_button = ttk.Button(
+            navigation, text="Öffnen", command=self._open_favorite_entry
+        )
+        self._favorites_open_button.pack(side="right", padx=(4, 0))
+        self._favorites_remove_button = ttk.Button(
+            navigation, text="Entfernen", command=self._toggle_favorite_entry
+        )
+        self._favorites_remove_button.pack(side="right", padx=(4, 0))
+        self._refresh_favorites_window()
+        listbox.focus_set()
+
+    def _refresh_favorites_window(self) -> None:
+        if self._favorites_listbox is None:
+            return
+        selection = self._favorites_listbox.curselection()
+        selected_index = selection[0] if selection else 0
+        self._favorites_listbox.delete(0, "end")
+        entries = self.favorites.entries
+        for entry in entries:
+            translation = entry.translations[0] if entry.translations else ""
+            self._favorites_listbox.insert(
+                "end",
+                f"{self._entry_word(entry)}  {entry.pinyin}  —  {translation}",
+            )
+        if self._favorites_count_var is not None:
+            self._favorites_count_var.set(f"{len(entries)} Favoriten")
+        if entries:
+            index = max(0, min(selected_index, len(entries) - 1))
+            self._favorites_listbox.selection_set(index)
+            self._favorites_listbox.activate(index)
+            self._favorites_listbox.see(index)
+        for button in (self._favorites_open_button, self._favorites_remove_button):
+            if button is not None:
+                button.configure(state="normal" if entries else "disabled")
+
+    def _selected_favorite_entry(self) -> Entry | None:
+        if self._favorites_listbox is None:
+            return None
+        selection = self._favorites_listbox.curselection()
+        if not selection:
+            return None
+        index = selection[0]
+        entries = self.favorites.entries
+        if not 0 <= index < len(entries):
+            return None
+        return entries[index]
+
+    def _open_favorite_entry(self, _event=None) -> None:
+        entry = self._selected_favorite_entry()
+        if entry is None:
+            return
+        self._close_favorites()
+        if self._hsk_list_window is not None:
+            self._close_hsk_lists()
+        self.search_word(entry.simplified)
+
+    def _toggle_favorite_entry(self, _event=None) -> str:
+        entry = self._selected_favorite_entry()
+        if entry is not None:
+            self._toggle_favorite(entry)
+        return "break"
+
+    def _close_favorites(self) -> None:
+        if self._favorites_window is not None:
+            self._favorites_window.destroy()
+        self._favorites_window = None
+        self._favorites_listbox = None
+        self._favorites_count_var = None
+        self._favorites_open_button = None
+        self._favorites_remove_button = None
 
     def _toggle_script_mode(self) -> None:
         self.traditional_mode = not self.traditional_mode
