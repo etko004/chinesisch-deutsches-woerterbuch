@@ -132,7 +132,7 @@ class DictionaryApp:
         self._hsk_list_next_button = None
         self._hsk_list_open_button = None
         self._favorites_window = None
-        self._favorites_listbox = None
+        self._favorites_tree = None
         self._favorites_count_var = None
         self._favorites_open_button = None
         self._favorites_remove_button = None
@@ -533,7 +533,7 @@ class DictionaryApp:
         self.tocfl_list_button.pack(side="left", padx=(0, 8))
         self.favorites_button = ttk.Button(
             mode_frame,
-            text=f"Favoriten ({len(self.favorites)})",
+            text=f"Gespeichert ({len(self.favorites)})",
             command=self._show_favorites,
         )
         self.favorites_button.pack(side="left", padx=(0, 8))
@@ -1379,7 +1379,7 @@ class DictionaryApp:
         ).pack(side="left")
         tk.Label(
             heading,
-            text="Klick + s: Favorit · Doppelklick/Return: Öffnen",
+            text="Klick + s: Gespeichert · Doppelklick/Return: Öffnen",
             font=self._hsk_font(10),
             fg=MUTED_COLOR,
             bg=BACKGROUND,
@@ -1761,7 +1761,7 @@ class DictionaryApp:
     def _update_favorites_button(self) -> None:
         if hasattr(self, "favorites_button"):
             self.favorites_button.configure(
-                text=f"Favoriten ({len(self.favorites)})"
+                text=f"Gespeichert ({len(self.favorites)})"
             )
 
     def _toggle_favorite(self, entry: Entry) -> None:
@@ -1769,8 +1769,8 @@ class DictionaryApp:
             self.favorites.toggle(entry)
         except OSError as error:
             messagebox.showerror(
-                "Favoriten",
-                f"Die Favoriten konnten nicht gespeichert werden: {error}",
+                "Gespeichert",
+                f"Die Auswahl konnte nicht gespeichert werden: {error}",
             )
             return
         self._update_favorites_button()
@@ -1783,7 +1783,7 @@ class DictionaryApp:
             return
         window = tk.Toplevel(self.root)
         self._favorites_window = window
-        window.title("Favoriten")
+        window.title("Gespeichert")
         window.geometry("900x500")
         window.minsize(600, 350)
         window.configure(bg=BACKGROUND)
@@ -1794,7 +1794,7 @@ class DictionaryApp:
         heading.pack(fill="x", pady=(0, 14))
         tk.Label(
             heading,
-            text="Favoriten",
+            text="Gespeichert",
             font=self._font(18, "bold"),
             fg=ACCENT_DARK,
             bg=BACKGROUND,
@@ -1814,25 +1814,57 @@ class DictionaryApp:
             fg=MUTED_COLOR,
             bg=BACKGROUND,
         ).pack(fill="x", pady=(0, 8))
-        listbox = tk.Listbox(
-            container,
+        list_frame = tk.Frame(container, bg=BACKGROUND)
+        list_frame.pack(fill="both", expand=True)
+        list_frame.rowconfigure(0, weight=1)
+        list_frame.columnconfigure(0, weight=1)
+        style = ttk.Style(window)
+        style.configure(
+            "Saved.Treeview",
             font=self._font(12, family=CHINESE_FONT, zoomable=True),
-            bg=SURFACE,
-            fg=TEXT_COLOR,
+            rowheight=HSK_ROW_HEIGHT,
+            background=SURFACE,
+            fieldbackground=SURFACE,
+            foreground=TEXT_COLOR,
             selectbackground=ACCENT_SOFT,
             selectforeground=ACCENT_DARK,
-            activestyle="none",
-            exportselection=False,
-            highlightbackground=BORDER,
-            highlightthickness=1,
+            borderwidth=0,
         )
-        listbox.pack(fill="both", expand=True)
-        self._favorites_listbox = listbox
-        listbox.bind("<Double-1>", self._open_favorite_entry)
-        listbox.bind("<Return>", self._open_favorite_entry)
-        listbox.bind("<Button-1>", lambda _event: listbox.focus_set())
-        listbox.bind("<Key-s>", self._toggle_favorite_entry)
-        listbox.bind("<Key-S>", self._toggle_favorite_entry)
+        style.configure(
+            "Saved.Treeview.Heading",
+            font=self._font(11, "bold"),
+            background=ACCENT_SOFT,
+            foreground=ACCENT_DARK,
+        )
+        tree = ttk.Treeview(
+            list_frame,
+            columns=("word", "pinyin", "part_of_speech", "translation"),
+            show="headings",
+            selectmode="browse",
+            style="Saved.Treeview",
+        )
+        self._favorites_tree = tree
+        for column, heading_text, width in (
+            ("word", "Wort", 150),
+            ("pinyin", "Pinyin", 170),
+            ("part_of_speech", "Wortart", 130),
+            ("translation", "Übersetzung", 360),
+        ):
+            tree.heading(column, text=heading_text)
+            tree.column(column, width=width, anchor="w", stretch=True)
+        tree.tag_configure("evenrow", background=SOFT_SURFACE)
+        tree.tag_configure("oddrow", background=SURFACE)
+        vertical = ttk.Scrollbar(list_frame, orient="vertical", command=tree.yview)
+        horizontal = ttk.Scrollbar(list_frame, orient="horizontal", command=tree.xview)
+        tree.configure(yscrollcommand=vertical.set, xscrollcommand=horizontal.set)
+        tree.grid(row=0, column=0, sticky="nsew")
+        vertical.grid(row=0, column=1, sticky="ns")
+        horizontal.grid(row=1, column=0, sticky="ew")
+        tree.bind("<Double-1>", self._open_favorite_entry)
+        tree.bind("<Return>", self._open_favorite_entry)
+        tree.bind("<Button-1>", lambda _event: tree.focus_set())
+        tree.bind("<Key-s>", self._toggle_favorite_entry)
+        tree.bind("<Key-S>", self._toggle_favorite_entry)
         navigation = tk.Frame(container, bg=BACKGROUND)
         navigation.pack(fill="x", pady=(10, 0))
         self._favorites_open_button = ttk.Button(
@@ -1844,39 +1876,53 @@ class DictionaryApp:
         )
         self._favorites_remove_button.pack(side="right", padx=(4, 0))
         self._refresh_favorites_window()
-        listbox.focus_set()
+        tree.focus_set()
 
     def _refresh_favorites_window(self) -> None:
-        if self._favorites_listbox is None:
+        if self._favorites_tree is None:
             return
-        selection = self._favorites_listbox.curselection()
-        selected_index = selection[0] if selection else 0
-        self._favorites_listbox.delete(0, "end")
+        selection = self._favorites_tree.selection()
+        selected_index = (
+            self._favorites_tree.index(selection[0]) if selection else 0
+        )
+        children = self._favorites_tree.get_children()
+        if children:
+            self._favorites_tree.delete(*children)
         entries = self.favorites.entries
-        for entry in entries:
-            translation = entry.translations[0] if entry.translations else ""
-            self._favorites_listbox.insert(
+        for index, entry in enumerate(entries):
+            values = (
+                self._entry_word(entry),
+                entry.pinyin,
+                ", ".join(entry.part_of_speech) or "—",
+                entry.translations[0] if entry.translations else "",
+            )
+            self._favorites_tree.insert(
+                "",
                 "end",
-                f"{self._entry_word(entry)}  {entry.pinyin}  —  {translation}",
+                values=values,
+                tags=("evenrow",) if index % 2 else ("oddrow",),
             )
         if self._favorites_count_var is not None:
-            self._favorites_count_var.set(f"{len(entries)} Favoriten")
+            count = len(entries)
+            label = "Vokabel" if count == 1 else "Vokabeln"
+            self._favorites_count_var.set(f"{count} {label} gespeichert")
         if entries:
             index = max(0, min(selected_index, len(entries) - 1))
-            self._favorites_listbox.selection_set(index)
-            self._favorites_listbox.activate(index)
-            self._favorites_listbox.see(index)
+            item = self._favorites_tree.get_children()[index]
+            self._favorites_tree.selection_set(item)
+            self._favorites_tree.focus(item)
+            self._favorites_tree.see(item)
         for button in (self._favorites_open_button, self._favorites_remove_button):
             if button is not None:
                 button.configure(state="normal" if entries else "disabled")
 
     def _selected_favorite_entry(self) -> Entry | None:
-        if self._favorites_listbox is None:
+        if self._favorites_tree is None:
             return None
-        selection = self._favorites_listbox.curselection()
+        selection = self._favorites_tree.selection()
         if not selection:
             return None
-        index = selection[0]
+        index = self._favorites_tree.index(selection[0])
         entries = self.favorites.entries
         if not 0 <= index < len(entries):
             return None
@@ -1901,7 +1947,7 @@ class DictionaryApp:
         if self._favorites_window is not None:
             self._favorites_window.destroy()
         self._favorites_window = None
-        self._favorites_listbox = None
+        self._favorites_tree = None
         self._favorites_count_var = None
         self._favorites_open_button = None
         self._favorites_remove_button = None
