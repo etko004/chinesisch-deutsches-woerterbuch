@@ -2019,6 +2019,10 @@ def main() -> int:
         messagebox.showerror("Fehler", str(error))
         root.destroy()
         return 1
+    try:
+        root.attributes("-fullscreen", True)
+    except tk.TclError:
+        pass
     root.mainloop()
     return 0
 
