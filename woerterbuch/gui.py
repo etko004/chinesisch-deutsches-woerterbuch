@@ -38,6 +38,7 @@ MUTED_COLOR = "#667085"
 ACCENT = "#175d6b"
 ACCENT_DARK = "#103f4b"
 ACCENT_SOFT = "#e8f2f4"
+FAVORITE_BACKGROUND = "#fce7f3"
 ACCENT_HOVER = "#dcecef"
 BORDER = "#dfe5ea"
 SUGGESTION_BG = "#e8f1f8"
@@ -1514,9 +1515,11 @@ class DictionaryApp:
         ):
             tree.heading(column, text=heading)
             tree.column(column, width=width, anchor="w", stretch=True)
+        tree.tag_configure("favorite", foreground=ACCENT_DARK)
+        if kind == "hsk":
+            tree.tag_configure("favorite", background=FAVORITE_BACKGROUND)
         tree.tag_configure("evenrow", background=SOFT_SURFACE)
         tree.tag_configure("oddrow", background=SURFACE)
-        tree.tag_configure("favorite", foreground=ACCENT_DARK)
         vertical = ttk.Scrollbar(list_frame, orient="vertical", command=tree.yview)
         horizontal = ttk.Scrollbar(list_frame, orient="horizontal", command=tree.xview)
         tree.configure(yscrollcommand=vertical.set, xscrollcommand=horizontal.set)
